@@ -8,9 +8,13 @@ use App\Models\Venta;
 use App\Models\Vehiculo;
 use App\Servicios\Ventas;
 use App\Support\Roles;
+use Carbon\CarbonImmutable;
 use Livewire\Volt\Volt;
 
 beforeEach(function () {
+    // La venta del escenario ocurre un mes antes de la primera cuota (05/12/2026).
+    $this->travelTo(CarbonImmutable::parse('2026-11-05 10:00'));
+
     $this->vendedor = usuarioCon(Roles::VENDEDOR);
     $this->actingAs($this->vendedor);
     $this->vehiculo = Vehiculo::factory()->for($this->vendedor->negocio)->create(['precio_usd' => '9500.00']);
