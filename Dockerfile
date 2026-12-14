@@ -31,6 +31,9 @@ COPY . .
 RUN npm run build
 
 FROM base
+# Feriados móviles para el plazo del IMT en las transferencias.
+RUN docker-php-ext-install calendar \
+    && php -r 'exit(easter_days(2026) === 15 ? 0 : 1);'
 COPY --from=servidor /var/www/html/ ./
 COPY --from=cliente /app/public/build/ ./public/build/
 COPY deploy/render/apache.conf /etc/apache2/sites-available/000-default.conf
