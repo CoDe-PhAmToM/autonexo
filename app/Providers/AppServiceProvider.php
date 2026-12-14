@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
@@ -30,6 +31,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        DB::prohibitDestructiveCommands($this->app->isProduction());
+
         // Nombres cortos en la bitácora (auditable_type = "vehiculo" en lugar de la clase completa).
         Relation::morphMap([
             'vehiculo' => \App\Models\Vehiculo::class,

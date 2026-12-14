@@ -109,8 +109,10 @@ new #[Layout('components.layouts.auth')] class extends Component {
         </div>
     </form>
 
-    <div class="space-x-1 text-center text-sm text-zinc-600 dark:text-zinc-400">
-        ¿Tu negocio aún no tiene cuenta?
-        <x-text-link href="{{ route('register') }}">Regístralo</x-text-link>
-    </div>
+    @if (config('app.registro_publico'))
+        <div class="space-x-1 text-center text-sm text-zinc-600 dark:text-zinc-400">
+            ¿Tu negocio aún no tiene cuenta?
+            <x-text-link href="{{ route('register') }}">Regístralo</x-text-link>
+        </div>
+    @endif
 </div>

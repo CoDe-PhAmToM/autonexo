@@ -17,6 +17,10 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        if (! app()->environment(['local', 'testing'])) {
+            throw new \RuntimeException('La carga de demostración está deshabilitada en este entorno.');
+        }
+
         $negocio = Negocio::firstOrCreate(
             ['nombre' => 'Automotores Illimani (demo)'],
             ['nit' => '4589217', 'ciudad' => 'El Alto', 'telefono' => '71234567'],

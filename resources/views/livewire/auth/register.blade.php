@@ -1,12 +1,9 @@
 <?php
 
-use App\Models\Negocio;
 use App\Models\User;
-use App\Support\Roles;
+use App\Servicios\AltaNegocio;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules;
 use Livewire\Attributes\Layout;
 use Livewire\Volt\Component;
@@ -22,8 +19,14 @@ new #[Layout('components.layouts.auth')] class extends Component {
     public string $password = '';
     public string $password_confirmation = '';
 
-    public function register(): void
+    public function mount(): void
     {
+        abort_unless(config('app.registro_publico'), 404);
+    }
+
+    public function register(AltaNegocio $alta): void
+    {
+        abort_unless(config('app.registro_publico'), 404);
         $validated = $this->validate([
             'negocio' => ['required', 'string', 'max:255'],
             'name' => ['required', 'string', 'max:255'],
@@ -31,20 +34,7 @@ new #[Layout('components.layouts.auth')] class extends Component {
             'password' => ['required', 'string', 'confirmed', Rules\Password::defaults()],
         ], [], ['negocio' => 'nombre del negocio', 'name' => 'nombre']);
 
-        $user = DB::transaction(function () use ($validated) {
-            $negocio = Negocio::create(['nombre' => $validated['negocio']]);
-
-            $user = User::create([
-                'negocio_id' => $negocio->id,
-                'name' => $validated['name'],
-                'email' => $validated['email'],
-                'password' => Hash::make($validated['password']),
-            ]);
-
-            $user->assignRole(Roles::DUENO);
-
-            return $user;
-        });
+        $user = $alta->crear($validated);
 
         event(new Registered($user));
 

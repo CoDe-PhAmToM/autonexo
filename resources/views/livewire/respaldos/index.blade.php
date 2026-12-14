@@ -19,7 +19,12 @@ new #[Title('Respaldos')] class extends Component {
     #[Computed]
     public function respaldos()
     {
-        return Respaldo::with('user')->latest('id')->limit(15)->get();
+        abort_unless(auth()->user()->can('respaldos.gestionar'), 403);
+
+        return Respaldo::with('user')->where(function ($query) {
+            $query->whereNull('user_id')->orWhereHas('user', fn ($usuario) =>
+                $usuario->where('negocio_id', auth()->user()->negocio_id));
+        })->latest('id')->limit(15)->get();
     }
 
     public function generar(Respaldos $respaldos): void
@@ -30,7 +35,7 @@ new #[Title('Respaldos')] class extends Component {
 
         session()->flash($resultado->exitoso() ? 'exito' : 'fallo', $resultado->exitoso()
             ? "Respaldo generado: {$resultado->archivo}"
-            : 'El respaldo falló: '.$resultado->mensaje);
+            : 'El respaldo falló. Contacta al administrador de AutoNexo.');
     }
 }; ?>
 
@@ -50,7 +55,7 @@ new #[Title('Respaldos')] class extends Component {
     @php $ultimo = $this->respaldos->first(); @endphp
     @if ($ultimo && ! $ultimo->exitoso())
         <flux:callout variant="danger" icon="exclamation-triangle" heading="El último respaldo falló ({{ $ultimo->created_at->format('d/m/Y H:i') }})">
-            <flux:callout.text>{{ $ultimo->mensaje }}</flux:callout.text>
+            <flux:callout.text>Contacta al administrador de AutoNexo e indica la fecha y la hora.</flux:callout.text>
         </flux:callout>
     @endif
 
@@ -97,7 +102,7 @@ new #[Title('Respaldos')] class extends Component {
                         <flux:table.row :key="'resp-'.$r->id">
                             <flux:table.cell>{{ $r->created_at->format('d/m/Y H:i') }}</flux:table.cell>
                             <flux:table.cell><flux:badge size="sm" :color="$r->exitoso() ? 'green' : 'red'">{{ $r->exitoso() ? 'Exitoso' : 'Fallido' }}</flux:badge></flux:table.cell>
-                            <flux:table.cell class="whitespace-normal text-xs">{{ $r->archivo ?? $r->mensaje }}</flux:table.cell>
+                            <flux:table.cell class="whitespace-normal text-xs">{{ $r->archivo ?? 'Sin archivo' }}</flux:table.cell>
                             <flux:table.cell align="end">{{ $r->tamano() }}</flux:table.cell>
                             <flux:table.cell>{{ $r->user?->name ?? 'Automático' }}</flux:table.cell>
                         </flux:table.row>

@@ -1,0 +1,35 @@
+# Sustituir el dominio, las rutas del certificado y el socket de PHP-FPM.
+server {
+    listen 80;
+    server_name autonexo.example.com;
+    location /.well-known/acme-challenge/ { root /var/www/acme; }
+    location / { return 301 https://autonexo.example.com$request_uri; }
+}
+
+server {
+    listen 443 ssl;
+    server_name autonexo.example.com;
+    ssl_certificate /etc/letsencrypt/live/autonexo.example.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/autonexo.example.com/privkey.pem;
+    root /var/www/autonexo/public;
+    index index.php;
+    charset utf-8;
+    client_max_body_size 40m;
+    add_header X-Content-Type-Options nosniff always;
+    add_header X-Frame-Options SAMEORIGIN always;
+    add_header Referrer-Policy same-origin always;
+
+    location / {
+        try_files $uri $uri/ /index.php?$query_string;
+    }
+    location = /index.php {
+        include fastcgi_params;
+        fastcgi_param SCRIPT_FILENAME $realpath_root/index.php;
+        fastcgi_param HTTPS on;
+        fastcgi_pass unix:/run/php/php8.4-fpm.sock;
+        fastcgi_read_timeout 180s;
+    }
+    location ~ /\. { deny all; }
+    location ~* \.php(?:/|$) { return 404; }
+    location = /hot { return 404; }
+}

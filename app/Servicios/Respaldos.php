@@ -53,7 +53,7 @@ final class Respaldos
         }
 
         // Si spatie no disparó ningún evento, se registra como fallido con su salida.
-        return Respaldo::where('id', '>', $antes)->latest('id')->first()
+        return Respaldo::where('id', '>', $antes)->where('user_id', auth()->id())->latest('id')->first()
             ?? Respaldo::create(['user_id' => auth()->id(), 'estado' => 'fallido', 'mensaje' => trim(Artisan::output()) ?: 'El respaldo no terminó.']);
     }
 

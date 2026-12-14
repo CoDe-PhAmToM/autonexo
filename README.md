@@ -19,7 +19,7 @@ Construye los **17 PBI del MVP** del Entregable Parcial I, en el orden del **bac
 | Pantallas | Livewire 3 (Volt) + Flux + Tailwind CSS 4 |
 | Base de datos | PostgreSQL |
 | Librerías | spatie/laravel-permission (roles), maatwebsite/excel (carga y exportación), barryvdh/laravel-dompdf (PDF), spatie/laravel-backup (respaldo) |
-| Pruebas | Pest 4: **491 pruebas** |
+| Pruebas | Pest 4: **496 pruebas** |
 
 ## Instalación (Windows)
 
@@ -66,6 +66,12 @@ La contraseña de todos es `password` (solo para la demo local).
 3. Busca la IP de la computadora con `ipconfig` (línea «Dirección IPv4» del adaptador Wi-Fi, por ejemplo `192.168.100.5`).
 4. En el navegador del celular abre `http://192.168.100.5:8000` (con tu IP).
 
+## Preparar el piloto en Internet
+
+La guía principal está en `D:\AutoNexo\GUIA_DE_ARRANQUE_Y_DESPLIEGUE.md`. El paquete para un VPS con PHP-FPM y PostgreSQL se genera con `npm run build` y después `php deploy/empaquetar.php` desde el repositorio. El ZIP se guarda en `../Despliegue/`. Incluye recursos compilados y plantillas de Nginx, cron, systemd y entorno en [deploy](deploy/).
+
+Configura el servidor con `deploy/produccion.env.example` y sus propias claves. Después de instalar con Composer, migrar y generar la caché, ejecuta `php artisan autonexo:negocio` para crear al dueño con el registro público cerrado. Usa `php artisan autonexo:verificar-produccion` como revisión interna. El acceso externo y la entrega de correo se prueban en el servidor.
+
 ## Correos reales (opcional)
 
 Por defecto los correos («olvidé mi contraseña», verificación) se guardan en `storage/logs/laravel.log` y no se envían.
@@ -93,7 +99,7 @@ Para enviarlos de verdad con Gmail:
 |---|---|
 | `php artisan autonexo:plan` | Lista negocios, planes, vigencias y uso de cupos. [Cómo asignar o renovar un plan](GUIA.md#consultar-cambiar-o-renovar-el-plan) |
 | `php artisan autonexo:demo` | Borra la base y carga los datos de demostración (pide confirmación) |
-| `php artisan test` | Corre las 491 pruebas sobre la base `autonexo_test` |
+| `php artisan test` | Corre las 496 pruebas sobre la base `autonexo_test` |
 | `php artisan test --filter=CalculadoraDePlan` | Informe del spike PBI-01 (300 casos) |
 | `php tests/Rendimiento/cartera.php` | [PR-08, carga de Cartera en Chrome](GUIA.md#rendimiento-de-cartera) con 20.000 cuotas en una base temporal. Se requiere P90 inferior a 3 s |
 | `php artisan autonexo:probar-restauracion --generar` | Respalda, restaura en una base limpia y compara conteos y saldos (CA-21) |

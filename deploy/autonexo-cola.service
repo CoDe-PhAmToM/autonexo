@@ -1,0 +1,17 @@
+[Unit]
+Description=Procesador de cola de AutoNexo
+After=network.target postgresql.service
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/autonexo
+ExecStart=/usr/bin/php artisan queue:work --sleep=3 --tries=3 --timeout=60 --max-time=3600
+Restart=always
+RestartSec=5
+TimeoutStopSec=90
+UMask=0027
+
+[Install]
+WantedBy=multi-user.target

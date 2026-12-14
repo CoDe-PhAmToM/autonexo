@@ -93,6 +93,12 @@ Schedule::command('autonexo:tipo-cambio')->hourly()->withoutOverlapping(10);
  *   php artisan autonexo:demo
  */
 Artisan::command('autonexo:demo {--force : No pide confirmación}', function () {
+    if (! app()->environment(['local', 'testing'])) {
+        $this->error('La demostración solo está disponible en entornos locales y de prueba.');
+
+        return 1;
+    }
+
     $this->warn('Esto BORRA todos los datos de la base «'.config('database.connections.pgsql.database').'» y carga los de demostración.');
 
     if (! $this->option('force') && ! $this->confirm('¿Continuar?')) {
