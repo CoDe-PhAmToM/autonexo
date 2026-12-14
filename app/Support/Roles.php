@@ -29,7 +29,7 @@ final class Roles
         'cobros.registrar' => 'Registrar cobros',
         'cobros.anular' => 'Anular cobros con motivo',
         'cobros.confirmar' => 'Confirmar los pagos por QR',
-        'datos.importar' => 'Cargar datos desde la plantilla de Excel',
+        'datos.importar' => 'Cargar datos desde Excel o CSV',
         'cartera.ver' => 'Ver la cartera y la mora',
         'transferencias.gestionar' => 'Seguir las transferencias',
         'repuestos.gestionar' => 'Manejar el kárdex de repuestos',

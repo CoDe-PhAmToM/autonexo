@@ -35,7 +35,7 @@ La instalación y los comandos están en el [README](README.md). El respaldo est
 **Lo que se construyó:**
 - Los 17 PBI del MVP, en el orden del backlog v2 del documento de Kanban.
 - Un commit por PBI.
-- 461 pruebas automáticas, todas en verde.
+- 469 pruebas automáticas.
 
 ---
 
@@ -137,7 +137,7 @@ El menú de la izquierda cambia según el rol. Aquí van en el orden del menú.
 **Reservar:** se registran el comprador, el anticipo y la fecha límite. El auto pasa a «Reservado».
 
 **Vender:**
-- Al contado o a crédito.
+- Al contado o a crédito. Si ya tienes una factura, anota el número en **N.º de factura (opcional)**. También puedes escribir letras, guiones y ceros iniciales.
 - A crédito se ponen la inicial, el número de cuotas y la fecha del primer vencimiento.
 - El botón **Calcular** muestra el plan de cuotas antes de guardar.
 
@@ -149,7 +149,7 @@ El menú de la izquierda cambia según el rol. Aquí van en el orden del menú.
 
 ### Ventas
 
-**Qué es:** la lista de ventas. Al abrir una se ven el plan de cuotas, los cobros y el saldo.
+**Qué es:** la lista de ventas. Puedes buscar por número de factura y consultarlo en la ficha junto con el plan de cuotas, los cobros y el saldo.
 
 **Qué se hace en una venta:**
 - Registrar el **consentimiento** del comprador para enviarle comprobantes.
@@ -198,12 +198,16 @@ El menú de la izquierda cambia según el rol. Aquí van en el orden del menú.
 
 ### Transferencias
 
-**Qué es:** el trámite de cada auto vendido, en 5 pasos:
+**Qué es:** la lista de control de cada auto vendido. Los trámites nuevos y en curso tienen seis pasos.
+
 1. Minuta firmada
 2. Pago del IMT
 3. Protocolización notarial
 4. Registro en Derechos Reales
 5. Trámite en Tránsito
+6. Registro en el RUAT
+
+En **Transferencias**, abre el trámite, indica la fecha y el responsable del registro en el RUAT y pulsa **Marcar**. AutoNexo guarda la constancia que ingresas. El trámite ante el RUAT se realiza por separado. Las transferencias que ya habían concluido conservan su historial original.
 
 **Qué hace:**
 - Calcula la **fecha límite del IMT**: 10 días hábiles desde la minuta, sin contar fines de semana ni feriados de Bolivia.
@@ -230,7 +234,14 @@ El menú de la izquierda cambia según el rol. Aquí van en el orden del menú.
 | **Usuarios** | Crear usuarios y asignarles uno de los 4 roles | 02 |
 | **Medición de uso** | Cobros del mismo día, consultas de cartera y tiempos, sin datos personales | 23 |
 | **Respaldos** | Respaldo manual y el automático de cada noche; exportar todos los registros a Excel | 21 |
-| **Carga inicial** | Descargar la plantilla de Excel, llenarla y subirla; las filas con error se reportan sin cargar nada malo | 13 |
+| **Carga inicial** | Importar vehículos y ventas a crédito vigentes desde Excel o CSV | 13 |
+
+### Cargar vehículos y ventas
+
+1. En **Carga inicial**, descarga el Excel de dos hojas o los CSV de vehículos y ventas por separado.
+2. Sustituye los ejemplos por tus datos y conserva los encabezados. En las ventas en USD, usa el mismo chasis que en vehículos. La columna `numero_factura` es opcional. Las plantillas anteriores también funcionan.
+3. Para CSV, guarda los archivos en UTF-8, separados por coma o punto y coma. Sube primero los vehículos y después las ventas. Cada archivo admite hasta 5 MB.
+4. Revisa los totales y los errores por fila. Las filas válidas ya se guardaron. Vuelve a subir solo las que corregiste.
 
 ---
 
@@ -250,7 +261,7 @@ Navegador  →  Laravel (PHP)  →  PostgreSQL
    - `Cobros`: cobrar, convertir y anular.
    - `Cartera`: la deuda por tramos.
    - `CierresDeCaja`: el cierre diario.
-   - `Transferencias`: los 5 pasos y el plazo del IMT.
+   - `Transferencias`: los seis pasos y el plazo del IMT.
    - `CargaInicial`, `Respaldos`, `Comprobantes` y `Metricas`.
 3. **PostgreSQL** guarda los datos. Si algo falla a mitad de una operación, se deshace todo (es una transacción), así nunca queda una venta sin su plan de cuotas.
 
@@ -266,7 +277,7 @@ Navegador  →  Laravel (PHP)  →  PostgreSQL
 
 ### Pruebas automáticas
 
-- Hay **461 pruebas** hechas con Pest. Corren sobre una base aparte, `autonexo_test`, así nunca tocan los datos de la demo.
+- Hay **469 pruebas** hechas con Pest. Corren sobre una base aparte, `autonexo_test`, así nunca tocan los datos de la demo.
 - Cada criterio de aceptación (CA) de los documentos tiene su prueba. La tabla de trazabilidad del README dice cuál es cuál.
 - Se ejecutan con `php artisan test`, y en GitHub también corren solas en cada commit (GitHub Actions).
 
@@ -285,7 +296,7 @@ Navegador  →  Laravel (PHP)  →  PostgreSQL
 | PDF | barryvdh/laravel-dompdf | Comprobantes y estado de cuenta |
 | Excel | maatwebsite/excel | Plantilla de carga inicial y exportación |
 | Respaldo | spatie/laravel-backup | Respaldo diario y manual |
-| Pruebas | Pest 4 | Las 461 pruebas |
+| Pruebas | Pest 4 | Las 469 pruebas |
 | Código | Git y GitHub | Un commit por PBI y pruebas automáticas |
 
 ---
@@ -304,15 +315,15 @@ Usa dos pestañas del navegador, o una normal y otra de incógnito: una con el *
 | 5:30 | El cajero intenta entrar a Usuarios o a Respaldos | «El cajero no ve lo que no le corresponde. Aunque escriba la dirección, el sistema se lo prohíbe.» |
 | 6:00 | **Dueño**: abres la venta de Juan Carlos, **Anulas** un cobro con motivo y abres el **PDF** | «Un cobro nunca se borra: se anula con motivo, el saldo se recalcula y queda en la bitácora, que ni siquiera desde la base de datos se puede cambiar. Como el comprador dio su consentimiento, puedo sacar su comprobante en PDF o mandárselo por WhatsApp.» |
 | 7:00 | **Cartera** por tramos y **Cierre de caja** | «Aquí está la deuda por antigüedad y quién está en mora. Al final del día el cajero cierra la caja; si falta plata, tiene que explicar por qué.» |
-| 8:00 | **Transferencias**: marcas el pago del IMT | «Los 5 pasos del trámite. El plazo del IMT se cuenta en días hábiles, sin fines de semana ni feriados de Bolivia. Al terminar los pasos, el auto queda entregado.» |
+| 8:00 | **Transferencias**: marcas el pago del IMT | «El trámite tiene seis pasos, incluido el registro en el RUAT. El plazo del IMT se cuenta en días hábiles, sin fines de semana ni feriados de Bolivia. Al terminar los pasos, el auto queda entregado.» |
 | 9:00 | **Medición de uso** y **Respaldos** | «Medimos si el sistema ayuda: los cobros del mismo día subieron de 71 % a 84 % con el recordatorio de cierre. Y hay respaldo automático cada noche, con la restauración probada.» |
-| 9:30 | Terminal: `php artisan test`, y GitHub: commits y tablero | «Son 461 pruebas automáticas, una por cada criterio de aceptación, y hay un commit por cada PBI en el orden del Kanban.» |
+| 9:30 | Terminal: `php artisan test`, y GitHub: commits y tablero | «Las 469 pruebas automáticas cubren los cálculos, los permisos y los flujos del sistema.» |
 
 **Si tienes menos tiempo:** usa el guion corto de 5 minutos que está al final del [README](README.md).
 
 **Extra si sobra tiempo:**
 - Mostrar el sistema en el **celular** (`composer run celular`).
-- Hacer una **Carga inicial** con la plantilla de Excel.
+- Hacer una **Carga inicial** con Excel o CSV.
 - Registrar un vehículo nuevo con fotos.
 
 ---
@@ -344,7 +355,7 @@ Son 10 días hábiles desde la minuta, sin fines de semana ni feriados de Bolivi
 Hay un respaldo automático cada noche y uno manual. La restauración se probó: respalda, restaura en una base limpia y compara que los conteos y los saldos sean iguales. El dueño también puede exportar todo a Excel.
 
 **¿Cómo saben que funciona?**
-Hay 461 pruebas automáticas, y cada criterio de aceptación tiene la suya. Corren en la computadora y en GitHub en cada commit.
+Hay 469 pruebas automáticas. Corren en la computadora y en GitHub en cada commit.
 
 **¿Los datos son reales?**
 No, son simulados, como se permitió. Las fotos son libres, de Unsplash, y cada una corresponde a su modelo. Los créditos están en el README.

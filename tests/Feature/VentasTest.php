@@ -95,11 +95,27 @@ test('el botón Calcular sugiere la cuota', function () {
         ->assertSet('monto_cuota', '500.00');
 });
 
+test('la factura conserva ceros iniciales y se consulta desde el listado y la ficha', function () {
+    formularioDeVenta($this->vehiculo, ['numero_factura' => ' 0007-A '])->assertHasNoErrors();
+
+    $venta = Venta::sole();
+    expect($venta->numero_factura)->toBe('0007-A');
+    $this->get(route('ventas.ver', $venta))->assertSee('Factura N.º 0007-A');
+    Volt::test('ventas.index')->set('buscar', '0007-a')->assertSee('Factura 0007-A')
+        ->set('buscar', 'otra-factura')->assertDontSee('Factura 0007-A');
+});
+
+test('la venta rechaza una factura demasiado larga antes de guardar', function () {
+    formularioDeVenta($this->vehiculo, ['numero_factura' => str_repeat('1', 51)])->assertHasErrors('numero_factura');
+    expect(Venta::count())->toBe(0);
+});
+
 test('venta al contado sin cuotas', function () {
     formularioDeVenta($this->vehiculo, ['tipo' => 'contado'])->assertHasNoErrors();
 
     $venta = Venta::sole();
     expect($venta->numero_cuotas)->toBe(0)
+        ->and($venta->numero_factura)->toBeNull()
         ->and($venta->inicial)->toBe('9500.00')
         ->and($venta->cuotas()->count())->toBe(0);
 });

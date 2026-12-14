@@ -25,6 +25,8 @@ test('CA-10.1: al registrar la entrega se crea la lista con sus pasos y el lími
 
     $t = Transferencia::with('pasos')->sole();
     expect($t->pasos->pluck('nombre')->all())->toBe(array_values(Transferencia::PASOS))
+        ->and($t->pasos->last()->clave)->toBe('ruat')
+        ->and($t->pasos->last()->cumplido())->toBeFalse()
         // viernes 6 + 10 días hábiles = viernes 20 de noviembre (salta 2 fines de semana)
         ->and($t->fecha_limite_imt->toDateString())->toBe('2026-11-20')
         ->and($t->pasos->firstWhere('clave', 'minuta')->cumplido())->toBeTrue()
@@ -76,6 +78,28 @@ test('CA-10.3: al marcar el último paso la transferencia queda concluida y el v
     expect($t->fresh()->estado)->toBe('concluida')
         ->and($t->fresh()->concluida_at)->not->toBeNull()
         ->and($this->venta->vehiculo->fresh()->estado)->toBe('entregado');
+});
+
+test('la migración agrega RUAT una sola vez a los trámites abiertos y respeta los cerrados', function () {
+    $servicio = app(Transferencias::class);
+    $abierta = $servicio->iniciar($this->venta, '2026-11-06');
+    $cerrada = $servicio->iniciar(ventaDelEntregable(), '2026-11-06');
+    foreach ([$abierta, $cerrada] as $tramite) {
+        $tramite->pasos()->where('clave', 'ruat')->delete();
+    }
+    foreach ($cerrada->pasos()->whereNull('fecha')->get() as $paso) {
+        $servicio->marcarPaso($paso, '2026-11-06', 'Gestor');
+    }
+
+    $migracion = require database_path('migrations/2026_12_14_000002_agregar_ruat_a_transferencias_en_curso.php');
+    $migracion->up();
+    $migracion->up();
+
+    expect($abierta->pasos()->count())->toBe(6)
+        ->and($abierta->pasos()->where('clave', 'ruat')->sole()->cumplido())->toBeFalse()
+        ->and($abierta->pasos()->first()->cumplido())->toBeTrue()
+        ->and($cerrada->fresh()->concluida())->toBeTrue()
+        ->and($cerrada->pasos()->count())->toBe(5);
 });
 
 test('un paso exige responsable', function () {

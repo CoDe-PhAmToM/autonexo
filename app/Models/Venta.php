@@ -23,7 +23,7 @@ class Venta extends Model
 
     protected $fillable = [
         'negocio_id', 'vehiculo_id', 'comprador_id', 'reserva_id', 'user_id', 'tipo', 'moneda',
-        'regla_tc', 'tc_pactado', 'precio', 'inicial', 'numero_cuotas', 'fecha_venta',
+        'regla_tc', 'tc_pactado', 'precio', 'inicial', 'numero_cuotas', 'fecha_venta', 'numero_factura',
     ];
 
     protected function casts(): array

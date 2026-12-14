@@ -33,7 +33,10 @@ final class CargaInicial
      */
     public function procesar(string|UploadedFile $archivo): array
     {
-        $hojas = Excel::toArray(new LectorCarga, $archivo);
+        $extension = $archivo instanceof UploadedFile ? $archivo->getClientOriginalExtension() : pathinfo($archivo, PATHINFO_EXTENSION);
+        $hojas = strtolower($extension) === 'csv'
+            ? LectorCarga::leerCsv($archivo instanceof UploadedFile ? $archivo->getRealPath() : $archivo)
+            : Excel::toArray(new LectorCarga, $archivo);
         $resultado = ['vehiculos' => 0, 'ventas' => 0, 'errores' => []];
 
         foreach ($hojas[PlantillaCarga::HOJA_VEHICULOS] ?? [] as $i => $fila) {
@@ -47,13 +50,19 @@ final class CargaInicial
         return $resultado;
     }
 
-    private function fila(array &$resultado, string $hoja, int $numero, callable $guardar, string $contador, array $fila): void
+    private function fila(array &$resultado, string $hoja, int $numero, callable $guardar, string $contador, ?array $fila): void
     {
-        if (collect($fila)->filter(fn ($v) => $v !== null && $v !== '')->isEmpty()) {
-            return; // fila vacía
-        }
-
         try {
+            if ($fila === null) {
+                throw new \InvalidArgumentException('La cantidad de columnas no coincide con el encabezado.');
+            }
+            if (! mb_check_encoding($fila, 'UTF-8') || str_contains(implode('', $fila), "\0")) {
+                throw new \InvalidArgumentException('Guarda el archivo en UTF-8.');
+            }
+            if (collect($fila)->filter(fn ($v) => $v !== null && $v !== '')->isEmpty()) {
+                return; // fila vacía
+            }
+
             DB::transaction($guardar);
             $resultado[$contador]++;
         } catch (ValidationException $e) {
@@ -81,6 +90,8 @@ final class CargaInicial
         $monto = ['required', 'regex:/^\d{1,12}(\.\d{1,2})?$/'];
         Validator::make($datos, [
             'chasis' => ['required', 'min:5', 'max:30', Rule::unique('vehiculos', 'chasis')->where('negocio_id', auth()->user()->negocio_id)],
+            'placa' => ['nullable', 'max:15'],
+            'color' => ['nullable', 'max:30'],
             'marca' => ['required', 'max:60'],
             'modelo' => ['required', 'max:60'],
             'anio' => ['required', 'integer', 'between:1950,'.(now()->year + 1)],
@@ -100,13 +111,15 @@ final class CargaInicial
             'chasis' => $chasis,
             'ci_comprador' => trim((string) ($fila['ci_comprador'] ?? '')),
             'nombre_comprador' => trim((string) ($fila['nombre_comprador'] ?? '')),
+            'telefono' => trim((string) ($fila['telefono'] ?? '')) ?: null,
+            'numero_factura' => trim((string) ($fila['numero_factura'] ?? '')),
             'moneda' => strtoupper(trim((string) ($fila['moneda'] ?? 'USD'))) ?: 'USD',
             'fecha_venta' => self::fecha($fila['fecha_venta'] ?? null),
             'primer_vencimiento' => self::fecha($fila['primer_vencimiento'] ?? null),
             'precio' => self::monto($fila['precio'] ?? null),
             'inicial' => self::monto($fila['inicial'] ?? null),
             'numero_cuotas' => $fila['numero_cuotas'] ?? null,
-            'cuotas_pagadas' => $fila['cuotas_pagadas'] ?? 0,
+            'cuotas_pagadas' => filled($fila['cuotas_pagadas'] ?? null) ? $fila['cuotas_pagadas'] : 0,
         ];
 
         $monto = ['required', 'regex:/^\d{1,12}(\.\d{1,2})?$/'];
@@ -114,6 +127,8 @@ final class CargaInicial
             'chasis' => ['required'],
             'ci_comprador' => ['required', 'max:20'],
             'nombre_comprador' => ['required', 'max:255'],
+            'telefono' => ['nullable', 'max:20'],
+            'numero_factura' => ['nullable', 'string', 'max:50'],
             'moneda' => ['required', Rule::in(['USD'])],
             'fecha_venta' => ['required', 'date', 'before_or_equal:today'],
             'primer_vencimiento' => ['required', 'date'],
@@ -131,14 +146,15 @@ final class CargaInicial
 
         $vehiculo = Vehiculo::where('chasis', $chasis)->first();
         if (! $vehiculo) {
-            throw ValidationException::withMessages(['chasis' => "No existe un vehículo con chasis {$chasis}: agrégalo en la hoja Vehiculos."]);
+            throw ValidationException::withMessages(['chasis' => "No existe un vehículo con chasis {$chasis}. Carga primero el vehículo."]);
         }
 
         $n = (int) $datos['numero_cuotas'];
         $plan = $this->calculadora->generarCuotas($datos['precio'], $datos['inicial'], $n, CarbonImmutable::parse($datos['primer_vencimiento']));
 
         $venta = $this->ventas->vender($vehiculo, [
-            'comprador' => ['ci' => $datos['ci_comprador'], 'nombre' => $datos['nombre_comprador'], 'telefono' => trim((string) ($fila['telefono'] ?? '')) ?: null],
+            'comprador' => ['ci' => $datos['ci_comprador'], 'nombre' => $datos['nombre_comprador'], 'telefono' => $datos['telefono']],
+            'numero_factura' => $datos['numero_factura'],
             'tipo' => 'credito',
             'moneda' => 'USD',
             'regla_tc' => 'oficial',

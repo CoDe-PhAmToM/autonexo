@@ -19,7 +19,7 @@ Construye los **17 PBI del MVP** del Entregable Parcial I, en el orden del **bac
 | Pantallas | Livewire 3 (Volt) + Flux + Tailwind CSS 4 |
 | Base de datos | PostgreSQL |
 | Librerías | spatie/laravel-permission (roles), maatwebsite/excel (carga y exportación), barryvdh/laravel-dompdf (PDF), spatie/laravel-backup (respaldo) |
-| Pruebas | Pest 4: **461 pruebas** |
+| Pruebas | Pest 4: **469 pruebas** |
 
 ## Instalación (Windows)
 
@@ -92,7 +92,7 @@ Para enviarlos de verdad con Gmail:
 | Comando | Para qué |
 |---|---|
 | `php artisan autonexo:demo` | Borra la base y carga los datos de demostración (pide confirmación) |
-| `php artisan test` | Corre las 461 pruebas sobre la base `autonexo_test` |
+| `php artisan test` | Corre las 469 pruebas sobre la base `autonexo_test` |
 | `php artisan test --filter=CalculadoraDePlan` | Informe del spike PBI-01 (300 casos) |
 | `php artisan autonexo:probar-restauracion --generar` | Respalda, restaura en una base limpia y compara conteos y saldos (CA-21) |
 | `npm run build` | Recompila los estilos si no usas `composer run dev` |
@@ -109,12 +109,12 @@ Para enviarlos de verdad con Gmail:
 | 03 | Vehículos por chasis único; corregir la placa conserva el historial | CA-03 | `VehiculosTest` |
 | 20 | Registros solo anulables con motivo; bitácora inmutable (también en PostgreSQL) | CA-20 | `BitacoraTest`, `CobrosTest` |
 | 11 | Kárdex de repuestos; sin stock negativo; alerta bajo el mínimo | CA-11 | `RepuestosTest` |
-| 06 | Venta al contado o a crédito, plan de cuotas; rechaza montos que no cuadran | CA-06.1 a 06.3 | `VentasTest` |
+| 06 | Venta al contado o a crédito, número de factura opcional, búsqueda y plan de cuotas | CA-06.1 a 06.3 | `VentasTest` |
 | 04 | Stock por estado y búsqueda por chasis, placa o modelo | CA-04 | `StockYReservasTest` |
 | 05 | Reserva con anticipo y fecha límite; vencimiento automático | CA-05 | `StockYReservasTest` |
 | 07 | Cobro en Bs o USD, efectivo o QR por confirmar; tipo de cambio del día; anulación | CA-07.1 a 07.4 | `CobrosTest` |
-| 13 | Carga inicial desde plantilla de Excel; filas inválidas reportadas | CA-13 | `CargaInicialTest` |
-| 10 | Transferencia: 5 pasos, límite del IMT en días hábiles (sin fines de semana ni feriados de Bolivia), alerta y cierre | CA-10.1 a 10.3 | `TransferenciasTest` |
+| 13 | Carga inicial desde Excel o CSV con errores por fila | CA-13 | `CargaInicialTest` |
+| 10 | Transferencia en seis pasos con RUAT, límite del IMT en días hábiles, alerta y cierre | CA-10.1 a 10.3 | `TransferenciasTest` |
 | 08 | Cartera por tramos de antigüedad; QR por confirmar aparte; compradores en mora | CA-08 | `CarteraYCajaTest` |
 | 22 | Cierre de caja diario con diferencias registradas y recordatorio | CA-22 | `CarteraYCajaTest` |
 | 21 | Respaldo diario y manual, restauración verificada, exportación solo del dueño | CA-21 | `RespaldosTest` y `autonexo:probar-restauracion` |

@@ -30,6 +30,7 @@ new #[Title('Vender')] class extends Component {
     public string $monto_cuota = '';
     public string $primer_vencimiento = '';
     public string $fecha_venta = '';
+    public string $numero_factura = '';
 
     public function mount(): void
     {
@@ -107,6 +108,7 @@ new #[Title('Vender')] class extends Component {
             'monto_cuota' => [Rule::requiredIf($credito), ...$monto],
             'primer_vencimiento' => [Rule::requiredIf($credito), 'date', 'after_or_equal:fecha_venta'],
             'fecha_venta' => ['required', 'date', 'before_or_equal:today'],
+            'numero_factura' => ['nullable', 'string', 'max:50'],
         ], [
             'regex' => 'Escribe el monto con punto y hasta 2 decimales (ej. 9500.00).',
             'tc_pactado.regex' => 'Escribe el tipo de cambio con punto y hasta 4 decimales (ej. 12.26).',
@@ -128,6 +130,7 @@ new #[Title('Vender')] class extends Component {
             'monto_cuota' => $this->monto_cuota,
             'primer_vencimiento' => $this->primer_vencimiento,
             'fecha_venta' => $this->fecha_venta,
+            'numero_factura' => $this->numero_factura,
         ]);
 
         session()->flash('estado', 'Venta registrada.');
@@ -178,6 +181,7 @@ new #[Title('Vender')] class extends Component {
                 <flux:input wire:model="tc_pactado" label="Tipo de cambio pactado" inputmode="decimal" placeholder="12.26" required />
             @endif
             <flux:input wire:model.live.debounce.500ms="precio" label="Precio de venta ({{ $moneda === 'BOB' ? 'Bs' : 'USD' }})" inputmode="decimal" required />
+            <flux:input wire:model="numero_factura" label="N.º de factura (opcional)" maxlength="50" />
         </flux:card>
 
         @if ($tipo === 'credito')

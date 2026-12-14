@@ -22,10 +22,10 @@ class RegistrosDelNegocio implements Export, WithMultipleSheets
             new HojaPlantilla('Vehiculos', ['chasis', 'placa', 'marca', 'modelo', 'anio', 'color', 'costo_usd', 'precio_usd', 'estado'],
                 Vehiculo::orderBy('id')->get()->map(fn ($v) => [$v->chasis, $v->placa, $v->marca, $v->modelo, $v->anio, $v->color, $v->costo_usd, $v->precio_usd, $v->nombreEstado()])->all()),
 
-            new HojaPlantilla('Ventas', ['venta', 'fecha', 'comprador', 'ci', 'chasis', 'tipo', 'moneda', 'precio', 'inicial', 'cuotas', 'saldo'],
+            new HojaPlantilla('Ventas', ['venta', 'fecha', 'comprador', 'ci', 'chasis', 'tipo', 'moneda', 'precio', 'inicial', 'cuotas', 'saldo', 'numero_factura'],
                 Venta::with('comprador', 'vehiculo', 'cuotas')->orderBy('id')->get()->map(fn ($v) => [
                     $v->id, $v->fecha_venta->toDateString(), $v->comprador->nombre, $v->comprador->ci, $v->vehiculo->chasis,
-                    $v->tipo, $v->moneda, $v->precio, $v->inicial, $v->numero_cuotas, $v->saldo(),
+                    $v->tipo, $v->moneda, $v->precio, $v->inicial, $v->numero_cuotas, $v->saldo(), $v->numero_factura,
                 ])->all()),
 
             new HojaPlantilla('Cuotas', ['venta', 'numero', 'vencimiento', 'monto', 'pagado', 'saldo', 'estado'],

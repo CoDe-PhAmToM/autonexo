@@ -115,5 +115,6 @@ new #[Title('Transferencia')] class extends Component {
             @endforeach
         </ol>
         <flux:error name="formulario.*" />
+        <flux:error name="paso" />
     </flux:card>
 </div>

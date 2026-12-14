@@ -65,10 +65,14 @@ final class Transferencias
     public function marcarPaso(TransferenciaPaso $paso, string $fecha, string $responsable): void
     {
         DB::transaction(function () use ($paso, $fecha, $responsable) {
-            $transferencia = $paso->transferencia()->with('venta.vehiculo')->firstOrFail();
+            // Serializa el cierre si dos responsables completan los últimos pasos a la vez.
+            $transferencia = $paso->transferencia()->lockForUpdate()->with('venta.vehiculo')->firstOrFail();
 
             if ($transferencia->concluida()) {
                 throw ValidationException::withMessages(['paso' => 'La transferencia ya está concluida.']);
+            }
+            if ($paso->refresh()->cumplido()) {
+                throw ValidationException::withMessages(['paso' => 'Este paso ya está registrado.']);
             }
             if (trim($responsable) === '') {
                 throw ValidationException::withMessages(['responsable' => 'Indica el responsable del paso.']);

@@ -18,7 +18,7 @@ class PlantillaCarga implements Export, WithMultipleSheets
 
     public const COLUMNAS_VENTAS = [
         'chasis', 'ci_comprador', 'nombre_comprador', 'telefono', 'fecha_venta', 'moneda',
-        'precio', 'inicial', 'numero_cuotas', 'primer_vencimiento', 'cuotas_pagadas',
+        'precio', 'inicial', 'numero_cuotas', 'primer_vencimiento', 'cuotas_pagadas', 'numero_factura',
     ];
 
     public function __construct(private ?array $vehiculos = null, private ?array $ventas = null)
@@ -32,7 +32,7 @@ class PlantillaCarga implements Export, WithMultipleSheets
                 ['JTDBR32E720123456', '2345ABC', 'Toyota', 'Corolla', 2018, 'Blanco', '8500.00', '9500.00'],
             ]),
             new HojaPlantilla(self::HOJA_VENTAS, self::COLUMNAS_VENTAS, $this->ventas ?? [
-                ['JTDBR32E720123456', '6045123', 'Juan Carlos Mamani', '71234567', '2026-06-05', 'USD', '9500.00', '2500.00', 14, '2026-07-05', 4],
+                ['JTDBR32E720123456', '6045123', 'Juan Carlos Mamani', '71234567', '2026-06-05', 'USD', '9500.00', '2500.00', 14, '2026-07-05', 4, ''],
             ]),
         ];
     }

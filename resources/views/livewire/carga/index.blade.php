@@ -1,12 +1,13 @@
 <?php
 
 use App\Servicios\CargaInicial;
+use Illuminate\Http\UploadedFile;
 use Livewire\Attributes\Title;
 use Livewire\Volt\Component;
 use Livewire\WithFileUploads;
 
 /**
- * PBI-13 (CA-13): carga inicial desde la plantilla de Excel.
+ * PBI-13 (CA-13): carga inicial desde Excel o CSV.
  */
 new #[Title('Carga inicial')] class extends Component {
     use WithFileUploads;
@@ -23,13 +24,18 @@ new #[Title('Carga inicial')] class extends Component {
     {
         abort_unless(auth()->user()->can('datos.importar'), 403);
 
+        $this->reset('resultado');
+        $csv = $this->archivo instanceof UploadedFile && strtolower($this->archivo->getClientOriginalExtension()) === 'csv';
         $this->validate(
-            ['archivo' => ['required', 'file', 'mimes:xlsx,xls', 'max:5120']],
-            ['archivo.mimes' => 'Sube la plantilla en formato Excel (.xlsx).'],
+            ['archivo' => ['required', 'file', 'max:5120', 'extensions:xlsx,xls,csv', $csv ? 'mimes:csv,txt' : 'mimes:xlsx,xls']],
+            [
+                'archivo.mimes' => 'Selecciona un archivo de Excel o CSV.',
+                'archivo.extensions' => 'Se admiten archivos .xlsx, .xls y .csv.',
+            ],
             ['archivo' => 'archivo'],
         );
 
-        $this->resultado = $carga->procesar($this->archivo->getRealPath());
+        $this->resultado = $carga->procesar($this->archivo);
         $this->reset('archivo');
     }
 }; ?>
@@ -41,19 +47,22 @@ new #[Title('Carga inicial')] class extends Component {
     </div>
 
     <flux:card class="flex flex-col gap-4">
-        <ol class="list-decimal space-y-1 pl-5 text-sm">
-            <li>Descarga la plantilla. Tiene dos hojas: <strong>Vehiculos</strong> y <strong>Ventas a credito</strong>, con una fila de ejemplo.</li>
-            <li>Reemplaza el ejemplo con tus datos. Montos con punto decimal (9500.00); fechas como 2026-06-05 o 05/06/2026.</li>
-            <li>En ventas, <em>cuotas_pagadas</em> es cuántas cuotas ya te pagaron antes de usar AutoNexo.</li>
-            <li>Sube el archivo. Las filas con errores se informan y las correctas se guardan igual.</li>
-        </ol>
-        <div>
-            <flux:button :href="route('carga.plantilla')" icon="arrow-down-tray">Descargar plantilla</flux:button>
+        <flux:heading size="lg">Descargar plantilla</flux:heading>
+        <div class="flex flex-wrap gap-2">
+            <flux:button :href="route('carga.plantilla')" icon="arrow-down-tray">Excel · Ambas hojas</flux:button>
+            <flux:button :href="route('carga.csv', 'vehiculos')" icon="arrow-down-tray">CSV · Vehículos</flux:button>
+            <flux:button :href="route('carga.csv', 'ventas')" icon="arrow-down-tray">CSV · Ventas a crédito</flux:button>
         </div>
+        <ol class="list-decimal space-y-1 pl-5 text-sm">
+            <li>Reemplaza las filas de ejemplo y conserva los encabezados. Usa fechas como 2026-06-05 o 05/06/2026 y montos como 9500.00.</li>
+            <li>En las ventas en USD, indica cuántas cuotas ya cobraste en <em>cuotas_pagadas</em>. El número de factura es opcional.</li>
+            <li>Si usas CSV, guarda en UTF-8 con coma o punto y coma. Carga primero los vehículos y después las ventas.</li>
+            <li>Se guardarán las filas válidas. Si hay errores, corrige y vuelve a subir solo las filas indicadas.</li>
+        </ol>
 
         <form wire:submit="importar" class="flex flex-wrap items-end gap-3">
             <div class="min-w-64 flex-1">
-                <flux:input wire:model="archivo" type="file" accept=".xlsx,.xls" label="Archivo de Excel" />
+                <flux:input wire:model="archivo" type="file" accept=".xlsx,.xls,.csv" label="Archivo Excel o CSV (máximo 5 MB)" />
             </div>
             <flux:button type="submit" variant="primary" icon="arrow-up-tray" wire:loading.attr="disabled">Cargar</flux:button>
         </form>

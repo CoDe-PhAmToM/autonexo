@@ -21,6 +21,7 @@ class Transferencia extends Model
         'notaria' => 'Protocolización notarial',
         'registro' => 'Registro (Derechos Reales)',
         'transito' => 'Trámite en Tránsito',
+        'ruat' => 'Registro en el RUAT',
     ];
 
     /** Días hábiles antes del límite del IMT en que aparece la alerta (CA-10.2). */

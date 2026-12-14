@@ -135,6 +135,7 @@ final class Ventas
             $precio = $datos['precio'];
             $credito = $datos['tipo'] === 'credito';
             $cuotas = $credito ? $this->planDeCuotas($precio, $datos) : [];
+            $factura = trim($datos['numero_factura'] ?? '');
 
             $venta = Venta::create([
                 'vehiculo_id' => $vehiculo->id,
@@ -149,6 +150,7 @@ final class Ventas
                 'inicial' => $credito ? $datos['inicial'] : $precio,
                 'numero_cuotas' => count($cuotas),
                 'fecha_venta' => $datos['fecha_venta'] ?? today(),
+                'numero_factura' => $factura === '' ? null : $factura,
             ]);
 
             foreach ($cuotas as $cuota) {

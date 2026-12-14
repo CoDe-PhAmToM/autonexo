@@ -87,6 +87,9 @@ new #[Title('Venta')] class extends Component {
         <div>
             <flux:heading size="xl">Venta #{{ $venta->id }} · {{ $venta->vehiculo->descripcion() }}</flux:heading>
             <flux:subheading>{{ $venta->comprador->nombre }} (CI {{ $venta->comprador->ci }}) · {{ $venta->fecha_venta->format('d/m/Y') }}</flux:subheading>
+            @if ($venta->numero_factura !== null)
+                <flux:text class="break-all">Factura N.º {{ $venta->numero_factura }}</flux:text>
+            @endif
         </div>
         <div class="flex flex-wrap gap-2">
             <flux:button :href="route('ventas.index')" wire:navigate variant="ghost" icon="arrow-left">Ventas</flux:button>

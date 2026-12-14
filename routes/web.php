@@ -71,10 +71,15 @@ Route::middleware(['auth'])->group(function () {
         Volt::route('transferencias/{transferencia}', 'transferencias.ver')->name('transferencias.ver');
     });
 
-    // PBI-13: carga inicial desde Excel
+    // PBI-13: carga inicial desde Excel o CSV
     Route::middleware('can:datos.importar')->group(function () {
         Volt::route('carga-inicial', 'carga.index')->name('carga.index');
         Route::get('carga-inicial/plantilla', fn () => Excel::download(new PlantillaCarga, 'plantilla_autonexo.xlsx'))->name('carga.plantilla');
+        Route::get('carga-inicial/plantilla/{tipo}', function (string $tipo) {
+            [$vehiculos, $ventas] = (new PlantillaCarga)->sheets();
+
+            return Excel::download($tipo === 'vehiculos' ? $vehiculos : $ventas, "plantilla_{$tipo}.csv");
+        })->whereIn('tipo', ['vehiculos', 'ventas'])->name('carga.csv');
     });
 
     // PBI-12: comprobante y estado de cuenta (requieren el consentimiento del comprador)

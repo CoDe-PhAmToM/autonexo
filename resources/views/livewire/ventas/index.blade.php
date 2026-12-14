@@ -23,6 +23,7 @@ new #[Title('Ventas')] class extends Component {
         return Venta::with('vehiculo', 'comprador', 'cuotas')
             ->when($texto !== '', fn ($q) => $q->where(fn ($q) => $q
                 ->whereHas('comprador', fn ($c) => $c->where('nombre', 'ilike', "%{$texto}%")->orWhere('ci', 'ilike', "%{$texto}%"))
+                ->orWhere('numero_factura', 'ilike', "%{$texto}%")
                 ->orWhereHas('vehiculo', fn ($v) => $v->where('chasis', 'ilike', "%{$texto}%")->orWhere('placa', 'ilike', "%{$texto}%")->orWhere('modelo', 'ilike', "%{$texto}%"))))
             ->latest('id')
             ->paginate(15);
@@ -36,7 +37,7 @@ new #[Title('Ventas')] class extends Component {
     </div>
 
     <flux:card class="flex flex-col gap-4 overflow-x-auto">
-        <flux:input wire:model.live.debounce.300ms="buscar" icon="magnifying-glass" placeholder="Comprador, CI, chasis, placa o modelo…" />
+        <flux:input wire:model.live.debounce.300ms="buscar" icon="magnifying-glass" placeholder="Comprador, CI, factura, chasis, placa o modelo…" />
 
         @if ($this->ventas->isEmpty())
             <div class="py-10 text-center text-zinc-500">No hay ventas que mostrar.</div>
@@ -56,6 +57,9 @@ new #[Title('Ventas')] class extends Component {
                         <flux:table.row :key="$venta->id">
                             <flux:table.cell>
                                 <a href="{{ route('ventas.ver', $venta) }}" wire:navigate class="font-medium hover:underline">#{{ $venta->id }}</a>
+                                @if ($venta->numero_factura !== null)
+                                    <div class="text-xs text-zinc-500">Factura {{ $venta->numero_factura }}</div>
+                                @endif
                             </flux:table.cell>
                             <flux:table.cell>{{ $venta->fecha_venta->format('d/m/Y') }}</flux:table.cell>
                             <flux:table.cell variant="strong">{{ $venta->comprador->nombre }}</flux:table.cell>
