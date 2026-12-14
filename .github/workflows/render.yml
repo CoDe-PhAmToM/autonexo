@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
       - name: Compilar el servidor y la interfaz
@@ -55,8 +55,14 @@ jobs:
             -e AWS_DEFAULT_REGION=us-east-1 -e AWS_ENDPOINT=https://storage.invalid \
             -e AWS_ACCESS_KEY_ID=prueba -e AWS_SECRET_ACCESS_KEY=prueba \
             autonexo:prueba
-          trap 'docker logs web' ERR
-          curl --retry 8 --retry-connrefused --retry-delay 4 -fsS http://localhost:10000/up >/dev/null
+          diagnostico() {
+            echo "::error::Falló la comprobación en la línea $1"
+            docker logs web 2>&1 | tail -n 40
+            docker logs web 2>&1 | grep -Ei 'SQLSTATE|Exception|error|failed|unable|denied|falta configurar' | head -n 3 | cut -c1-200 | sed 's/^/::error::/' || true
+          }
+          trap 'diagnostico "$LINENO"' ERR
+          # Docker publica el puerto antes de que la migración y Apache estén listos.
+          curl --retry 20 --retry-all-errors --retry-delay 3 --max-time 10 -fsS http://localhost:10000/up >/dev/null
           curl -fsS http://localhost:10000/login > "$RUNNER_TEMP/login.html"
           grep -q '/build/assets/' "$RUNNER_TEMP/login.html"
           curl -fsS http://localhost:10000/activar >/dev/null

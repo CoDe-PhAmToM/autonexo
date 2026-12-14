@@ -14,6 +14,5 @@ end
 $rol$;
 grant usage, create on schema autonexo to autonexo_app;
 grant connect on database postgres to autonexo_app;
-delete from acceso_inicial returning clave as "DB_PASSWORD";
-drop table pg_temp.acceso_inicial;
 commit;
+delete from pg_temp.acceso_inicial returning clave as "DB_PASSWORD";
