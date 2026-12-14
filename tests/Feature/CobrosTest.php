@@ -11,6 +11,7 @@ use App\Models\TipoCambio;
 use App\Servicios\Cobros;
 use App\Support\Roles;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Volt\Volt;
 
@@ -169,6 +170,7 @@ test('un pago mayor al saldo pendiente se rechaza', function () {
 
 test('sin tipo de cambio registrado no se cobra en otra moneda', function () {
     TipoCambio::query()->delete();
+    Http::fake(['*' => Http::failedConnection()]);
     cobrar($this->venta, ['monto' => '6130'])->assertHasErrors('tc');
 });
 

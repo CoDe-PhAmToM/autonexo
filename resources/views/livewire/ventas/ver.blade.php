@@ -128,7 +128,7 @@ new #[Title('Venta')] class extends Component {
             <div class="text-sm text-zinc-500">Tipo de cambio</div>
             <div class="mt-1 font-semibold">{{ Venta::REGLAS_TC[$venta->regla_tc] }}</div>
             @if ($venta->tc_pactado)
-                <div class="text-xs text-zinc-500">Pactado: {{ Formato::monto($venta->tc_pactado) }}</div>
+                <div class="text-xs text-zinc-500">Pactado: {{ Formato::tipoCambio($venta->tc_pactado) }}</div>
             @endif
         </flux:card>
     </div>
@@ -245,7 +245,7 @@ new #[Title('Venta')] class extends Component {
                             <flux:table.cell align="end">{{ $cobro->simboloPago() }} {{ Formato::monto($cobro->monto_pago) }}</flux:table.cell>
                             <flux:table.cell>
                                 @if ($cobro->tc_aplicado)
-                                    {{ Formato::monto($cobro->tc_aplicado) }}
+                                    {{ Formato::tipoCambio($cobro->tc_aplicado) }}
                                     <div class="text-xs text-zinc-500" title="{{ $cobro->motivo_tc }}">{{ $cobro->fuente_tc }}</div>
                                 @else
                                     —

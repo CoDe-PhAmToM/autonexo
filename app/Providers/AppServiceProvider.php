@@ -41,6 +41,14 @@ class AppServiceProvider extends ServiceProvider
         ]);
 
         // PBI-21: cada respaldo deja su resultado; los fallidos quedan visibles.
+        Event::listen(\Spatie\Backup\Events\BackupManifestWasCreated::class, function () {
+            if (blank(config('backup.backup.password'))) {
+                throw new \RuntimeException('Configura BACKUP_ARCHIVE_PASSWORD en .env para cifrar el respaldo.');
+            }
+        });
+        Event::listen(\Spatie\Backup\Events\BackupZipWasCreated::class, function ($evento) {
+            app(\App\Servicios\Respaldos::class)->verificarCifrado($evento->pathToZip);
+        });
         Event::listen(\Spatie\Backup\Events\BackupWasSuccessful::class, function ($evento) {
             $disco = \Illuminate\Support\Facades\Storage::disk($evento->diskName);
             $ultimo = collect($disco->allFiles($evento->backupName))

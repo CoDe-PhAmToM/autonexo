@@ -3,6 +3,7 @@
 use App\Models\TipoCambio;
 use App\Models\Venta;
 use App\Servicios\Cobros;
+use App\Servicios\TipoCambioBcb;
 use App\Support\Formato;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
@@ -29,11 +30,14 @@ new #[Title('Cobrar')] class extends Component {
     /** PBI-23: momento en que se abrió el formulario, para medir cuánto toma registrar el cobro. */
     public float $abiertoEn = 0;
 
-    public function mount(): void
+    public function mount(TipoCambioBcb $bcb): void
     {
         abort_unless(auth()->user()->can('cobros.registrar'), 403);
         $this->venta->load('vehiculo', 'comprador', 'cuotas');
-        $this->tc = (string) (TipoCambio::vigente()?->valor ?? '');
+        if ($this->venta->regla_tc === 'oficial') {
+            $bcb->actualizar(auth()->user()->negocio_id);
+            $this->tc = (string) (TipoCambio::vigente()?->valor ?? '');
+        }
         $this->fecha_pago = today()->toDateString();
         $this->abiertoEn = microtime(true);
     }
@@ -167,7 +171,7 @@ new #[Title('Cobrar')] class extends Component {
                         <flux:input wire:model="motivo_tc" label="Motivo del cambio de tipo de cambio" required />
                     @endif
                 @elseif ($moneda_pago !== $venta->moneda)
-                    <flux:text>Se usa el tipo de cambio pactado en la venta: {{ Formato::monto($venta->tc_pactado) }}.</flux:text>
+                    <flux:text>Se usa el tipo de cambio pactado en la venta: {{ Formato::tipoCambio($venta->tc_pactado) }}.</flux:text>
                 @endif
                 <flux:error name="tc" />
                 <flux:error name="motivo_tc" />
@@ -190,7 +194,7 @@ new #[Title('Cobrar')] class extends Component {
                 <div class="text-sm text-zinc-500">Equivale a</div>
                 <div class="text-2xl font-semibold">{{ $sim }} {{ Formato::monto($p['aplicado']) }}</div>
                 @if ($p['tc'])
-                    <div class="text-xs text-zinc-500">TC {{ Formato::monto($p['tc']) }} · {{ $p['fuente'] }}</div>
+                    <div class="text-xs text-zinc-500">TC {{ Formato::tipoCambio($p['tc']) }} · {{ $p['fuente'] }}</div>
                 @endif
                 <ul class="mt-4 flex flex-col gap-2 text-sm">
                     @foreach ($p['reparto'] as $r)

@@ -19,7 +19,7 @@ Construye los **17 PBI del MVP** del Entregable Parcial I, en el orden del **bac
 | Pantallas | Livewire 3 (Volt) + Flux + Tailwind CSS 4 |
 | Base de datos | PostgreSQL |
 | Librerías | spatie/laravel-permission (roles), maatwebsite/excel (carga y exportación), barryvdh/laravel-dompdf (PDF), spatie/laravel-backup (respaldo) |
-| Pruebas | Pest 4: **469 pruebas** |
+| Pruebas | Pest 4: **479 pruebas** |
 
 ## Instalación (Windows)
 
@@ -35,7 +35,7 @@ php artisan key:generate
 ```
 
 1. Crea en PostgreSQL dos bases vacías: `autonexo` y `autonexo_test` (la segunda es para las pruebas).
-2. En `.env` escribe tu contraseña en `DB_PASSWORD` y revisa que `DB_DUMP_PATH` apunte a la carpeta `bin` de PostgreSQL.
+2. En `.env` escribe tu contraseña en `DB_PASSWORD` y revisa que `DB_DUMP_PATH` apunte a la carpeta `bin` de PostgreSQL. Configura una clave aleatoria exclusiva en `BACKUP_ARCHIVE_PASSWORD` para las copias AES-256 y consérvala por separado. [Respaldo y restauración](RESPALDO.md)
 3. Carga los datos de demostración y levanta el sistema:
 
 ```bash
@@ -92,9 +92,11 @@ Para enviarlos de verdad con Gmail:
 | Comando | Para qué |
 |---|---|
 | `php artisan autonexo:demo` | Borra la base y carga los datos de demostración (pide confirmación) |
-| `php artisan test` | Corre las 469 pruebas sobre la base `autonexo_test` |
+| `php artisan test` | Corre las 479 pruebas sobre la base `autonexo_test` |
 | `php artisan test --filter=CalculadoraDePlan` | Informe del spike PBI-01 (300 casos) |
 | `php artisan autonexo:probar-restauracion --generar` | Respalda, restaura en una base limpia y compara conteos y saldos (CA-21) |
+| `php artisan autonexo:tipo-cambio --consultar` | Consulta en línea el tipo oficial del día en Bs/USD |
+| `php artisan autonexo:tipo-cambio` | Completa el valor del día en cada negocio que aún lo necesita. El programador lo intenta cada hora |
 | `npm run build` | Recompila los estilos si no usas `composer run dev` |
 | `composer run celular` | Abre el sistema para verlo desde un celular en la misma red WiFi |
 

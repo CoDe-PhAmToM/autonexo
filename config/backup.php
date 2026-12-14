@@ -38,6 +38,7 @@ return [
                  */
                 'exclude' => [
                     storage_path('app/private/livewire-tmp'),
+                    storage_path('app/private/'.env('APP_NAME', 'laravel-backup')),
                 ],
 
                 /*
@@ -179,7 +180,7 @@ return [
 
         /*
          * The password to be used for archive encryption.
-         * Set to `null` or leave it empty to disable encryption.
+         * AutoNexo exige una clave para publicar un respaldo nuevo.
          */
         'password' => env('BACKUP_ARCHIVE_PASSWORD'),
 
@@ -191,13 +192,13 @@ return [
          *
          * When set to 'default', we'll use AES-256 if available on your system.
          */
-        'encryption' => 'default',
+        'encryption' => 'aes256',
 
         /*
          * After creating the zip, verify it can be opened and contains files.
          * Recommended for critical backups but adds a small overhead.
          */
-        'verify_backup' => false,
+        'verify_backup' => true,
 
         /*
          * The number of attempts, in case the backup command encounters an exception

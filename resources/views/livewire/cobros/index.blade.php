@@ -3,6 +3,7 @@
 use App\Models\Cobro;
 use App\Models\TipoCambio;
 use App\Models\Venta;
+use App\Servicios\TipoCambioBcb;
 use App\Support\Formato;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
@@ -16,7 +17,8 @@ use Livewire\Volt\Component;
 new #[Title('Cobros')] class extends Component {
     public string $buscar = '';
     public string $tc_valor = '';
-    public string $tc_fuente = 'Oficial';
+    public string $tc_fuente = 'Manual';
+    public bool $falloBcb = false;
 
     public function mount(): void
     {
@@ -59,23 +61,34 @@ new #[Title('Cobros')] class extends Component {
         return Cobro::with('venta.comprador', 'user')->where('estado', 'por_confirmar')->whereNull('anulado_at')->oldest('id')->get();
     }
 
+    public function consultarBcb(TipoCambioBcb $bcb): void
+    {
+        abort_unless(auth()->user()->can('cobros.registrar'), 403);
+
+        $this->falloBcb = $bcb->actualizar(auth()->user()->negocio_id) === null;
+        unset($this->tipoCambio);
+    }
+
     public function registrarTc(): void
     {
         abort_unless(auth()->user()->can('cobros.registrar'), 403);
 
         $this->validate([
-            'tc_valor' => ['required', 'regex:/^\d{1,4}(\.\d{1,4})?$/'],
+            'tc_valor' => ['required', 'regex:/^\d{1,4}(\.\d{1,4})?$/', 'numeric', 'gt:0'],
             'tc_fuente' => ['required', 'string', 'max:60'],
         ], ['tc_valor.regex' => 'Escribe el tipo de cambio con punto y hasta 4 decimales (ej. 12.26).'], ['tc_valor' => 'tipo de cambio', 'tc_fuente' => 'fuente']);
 
-        if (TipoCambio::whereDate('fecha', today())->exists()) {
+        $registro = TipoCambio::firstOrCreate(
+            ['negocio_id' => auth()->user()->negocio_id, 'fecha' => today()->toDateString()],
+            ['valor' => $this->tc_valor, 'fuente' => trim($this->tc_fuente), 'user_id' => auth()->id()],
+        );
+        unset($this->tipoCambio);
+        if (! $registro->wasRecentlyCreated) {
             $this->addError('tc_valor', 'El tipo de cambio de hoy ya está registrado. Si un cobro necesita otro, cámbialo en el cobro con su motivo.');
             return;
         }
 
-        TipoCambio::create(['fecha' => today(), 'valor' => $this->tc_valor, 'fuente' => $this->tc_fuente, 'user_id' => auth()->id()]);
         $this->reset('tc_valor');
-        unset($this->tipoCambio);
     }
 
     public function confirmar(int $cobroId): void
@@ -96,23 +109,29 @@ new #[Title('Cobros')] class extends Component {
         <flux:card>
             <flux:heading size="lg">Tipo de cambio</flux:heading>
             @if ($this->tipoCambio)
-                <div class="mt-2 font-mono text-3xl tabular-nums texto-vivo">Bs {{ Formato::monto($this->tipoCambio->valor) }}</div>
+                <div class="mt-2 font-mono text-3xl tabular-nums texto-vivo">Bs {{ Formato::tipoCambio($this->tipoCambio->valor) }}</div>
                 <div class="text-sm text-zinc-500">por 1 USD · {{ $this->tipoCambio->fuente }} del {{ $this->tipoCambio->fecha->format('d/m/Y') }}</div>
             @else
                 <div class="mt-2 text-sm text-zinc-500">Todavía no hay tipo de cambio registrado.</div>
             @endif
 
             @if (! $this->tipoCambio?->esDeHoy())
-                <form wire:submit="registrarTc" class="mt-4 flex flex-col gap-3">
-                    <flux:text class="text-sm">Registra el de hoy:</flux:text>
+                <form wire:init="consultarBcb" wire:submit="registrarTc" class="mt-4 flex flex-col gap-3">
+                    <flux:text class="text-sm" wire:loading wire:target="consultarBcb">Consultando al BCB…</flux:text>
+                    @if ($falloBcb)
+                        <div wire:loading.remove wire:target="consultarBcb">
+                            <flux:text class="text-sm">No se pudo verificar la cotización de hoy. Puedes volver a consultar o registrarla manualmente.</flux:text>
+                            <flux:button type="button" variant="ghost" size="sm" wire:click="consultarBcb">Reintentar consulta al BCB</flux:button>
+                        </div>
+                    @endif
                     <div class="grid grid-cols-2 gap-2">
-                        <flux:input wire:model="tc_valor" placeholder="12.26" inputmode="decimal" />
-                        <flux:input wire:model="tc_fuente" placeholder="Fuente" />
+                        <flux:input wire:model="tc_valor" label="Bs por USD" placeholder="12.26" inputmode="decimal" />
+                        <flux:input wire:model="tc_fuente" label="Fuente" maxlength="60" />
                     </div>
-                    <flux:error name="tc_valor" />
-                    <flux:button type="submit" size="sm" variant="primary">Guardar tipo de cambio</flux:button>
+                    <flux:button type="submit" size="sm" variant="primary" wire:loading.attr="disabled">Guardar tipo de cambio manual</flux:button>
                 </form>
             @endif
+            <flux:error name="tc_valor" />
         </flux:card>
 
         <flux:card class="lg:col-span-2 flex flex-col gap-3">

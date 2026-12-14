@@ -57,7 +57,12 @@ new #[Title('Respaldos')] class extends Component {
     <div class="grid gap-4 sm:grid-cols-2">
         <flux:card class="flex flex-col gap-3">
             <flux:heading size="lg">Respaldo completo</flux:heading>
-            <flux:text class="text-sm">Se genera solo cada noche a las 23:30 y también a mano con este botón. Queda guardado en el servidor.</flux:text>
+            <flux:text class="text-sm">El programador genera una copia a las 23:30. También puedes crearla aquí.</flux:text>
+            @if (filled(config('backup.backup.password')))
+                <flux:text class="text-sm">Los nuevos archivos ZIP se cifran con AES-256. Guarda la clave por separado para poder restaurarlos.</flux:text>
+            @else
+                <flux:callout variant="warning" heading="Configura BACKUP_ARCHIVE_PASSWORD en .env para habilitar los respaldos." />
+            @endif
             <div>
                 <flux:button variant="primary" icon="circle-stack" wire:click="generar" wire:loading.attr="disabled">
                     <span wire:loading.remove wire:target="generar">Generar respaldo ahora</span>

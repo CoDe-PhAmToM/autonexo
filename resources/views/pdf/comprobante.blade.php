@@ -35,7 +35,7 @@
         <tr><td class="muted">Medio</td><td>{{ \App\Models\Cobro::MEDIOS[$cobro->medio] }}</td></tr>
         <tr><td class="muted">Monto recibido</td><td class="total">{{ $cobro->simboloPago() }} {{ Formato::monto($cobro->monto_pago) }}</td></tr>
         @if ($cobro->tc_aplicado)
-            <tr><td class="muted">Tipo de cambio</td><td>{{ Formato::monto($cobro->tc_aplicado) }} Bs por USD ({{ $cobro->fuente_tc }})</td></tr>
+            <tr><td class="muted">Tipo de cambio</td><td>{{ Formato::tipoCambio($cobro->tc_aplicado) }} Bs por USD ({{ $cobro->fuente_tc }})</td></tr>
         @endif
         <tr><td class="muted">Equivale a</td><td><strong>{{ $sim }} {{ Formato::monto($cobro->monto_aplicado) }}</strong></td></tr>
         <tr><td class="muted">Registró</td><td>{{ $cobro->user?->name }} · {{ $cobro->created_at->format('d/m/Y H:i') }}</td></tr>

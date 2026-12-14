@@ -8,6 +8,14 @@
 
 Los respaldos quedan en `storage/app/private/AutoNexo/AAAA-MM-DD-HH-MM-SS.zip`.
 
+## Clave para las copias nuevas
+
+AutoNexo cifra el contenido del ZIP con AES-256. La contraseña está en `BACKUP_ARCHIVE_PASSWORD` dentro del archivo local `.env`. Guárdala también en un gestor de contraseñas separado del equipo. Si cambias la clave, conserva la anterior para las copias que la usan.
+
+En una instalación nueva, genera una contraseña aleatoria larga y exclusiva para los respaldos y asígnala a `BACKUP_ARCHIVE_PASSWORD`. Ejecuta `php artisan config:clear` si Laravel tiene la configuración en caché. Sin clave, el intento se registra como fallido. AutoNexo comprueba el cifrado de cada archivo antes de guardar la copia.
+
+Las copias anteriores conservan su formato original. Puedes restaurar un ZIP antiguo sin contraseña. Para un ZIP cifrado, necesitas la clave que usaste al crearlo.
+
 ## Cómo se genera
 
 - **A mano:** menú **Respaldos → Generar respaldo ahora** (solo el dueño), o `php artisan backup:run`.
@@ -19,7 +27,7 @@ Requisito: en `.env`, `DB_DUMP_PATH` apunta a la carpeta `bin` de PostgreSQL
 
 ## Cómo se restaura
 
-1. Descomprimir el zip. Dentro está `db-dumps/postgresql-autonexo.sql`.
+1. Extraer el ZIP en una carpeta privada con una herramienta compatible con AES-256, como 7-Zip. Introducir la clave correspondiente si la solicita. Dentro está `db-dumps/postgresql-autonexo.sql`.
 2. Crear una base vacía, por ejemplo `autonexo_restaurada`, con pgAdmin o con:
 
    ```bash
@@ -41,9 +49,7 @@ Requisito: en `.env`, `DB_DUMP_PATH` apunta a la carpeta `bin` de PostgreSQL
 php artisan autonexo:probar-restauracion --generar
 ```
 
-El comando genera un respaldo, lo restaura en una base limpia (`autonexo_restauracion`), compara con la base actual
-los conteos de todas las tablas, el saldo de la cartera, los cobros confirmados y el stock de repuestos, y borra la base
-de prueba. Termina con «Restauración verificada» si todo coincide.
+El comando genera un respaldo, descifra el volcado con la clave de `.env` y lo envía directamente a PostgreSQL. Crea una base limpia (`autonexo_restauracion`), compara 14 conteos de tablas, el saldo de la cartera, los cobros confirmados y el stock de repuestos, y elimina la base de prueba. Termina con «Restauración verificada» si todo coincide. Si esa base ya existe, la comprobación se detiene para proteger su contenido.
 
 Prueba realizada el 6-nov-2026 con los datos de demostración: 17 de 17 datos coinciden
 (entre ellos 24 cuotas, saldo de cartera USD 21.932,73 y cobros confirmados por USD 5.262,27).

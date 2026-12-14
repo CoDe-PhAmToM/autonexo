@@ -1,6 +1,7 @@
 <?php
 
 use App\Servicios\Respaldos;
+use App\Servicios\TipoCambioBcb;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 
@@ -10,6 +11,30 @@ use Illuminate\Support\Facades\Schedule;
  */
 Schedule::command('backup:run --disable-notifications')->dailyAt('23:30');
 Schedule::command('backup:clean --disable-notifications')->dailyAt('23:45');
+
+Artisan::command('autonexo:tipo-cambio {--consultar : Solo mostrar la cotización del BCB}', function (TipoCambioBcb $bcb) {
+    if ($this->option('consultar')) {
+        $valor = $bcb->consultar(\Carbon\CarbonImmutable::today());
+        if ($valor !== null) {
+            $this->info('BCB '.today()->format('d/m/Y')." · {$valor} Bs/USD");
+
+            return 0;
+        }
+    } else {
+        $cantidad = $bcb->actualizar();
+        if ($cantidad !== null) {
+            $this->info("Negocios con tipo de cambio nuevo: {$cantidad}");
+
+            return 0;
+        }
+    }
+
+    $this->warn('El BCB no devolvió una cotización oficial válida para hoy. Puedes ingresarla en Cobros.');
+
+    return 1;
+})->purpose('Registrar el tipo de cambio oficial del BCB en los negocios que aún no tienen el de hoy');
+
+Schedule::command('autonexo:tipo-cambio')->hourly()->withoutOverlapping(10);
 
 /*
  * Deja la base con los datos de demostración, lista para presentar.

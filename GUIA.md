@@ -35,7 +35,7 @@ La instalación y los comandos están en el [README](README.md). El respaldo est
 **Lo que se construyó:**
 - Los 17 PBI del MVP, en el orden del backlog v2 del documento de Kanban.
 - Un commit por PBI.
-- 469 pruebas automáticas.
+- 479 pruebas automáticas.
 
 ---
 
@@ -89,7 +89,7 @@ La contraseña de todos es `password`.
 
 ### Otros datos
 
-- **Tipo de cambio de hoy:** 12,26 Bs por dólar (oficial).
+- **Tipo de cambio de ejemplo:** la demo usa 12,26 Bs por dólar para reproducir los cobros del informe. La cotización real del día puede ser distinta.
 - **Cobros:** 3 cobros hechos por la cajera. Dos son de Juan Carlos, uno en dólares y otro de 3000 Bs, y uno es de María Elena.
 - **Consentimiento:** Juan Carlos autorizó recibir comprobantes, así que su venta permite sacar el PDF y el WhatsApp. María Elena todavía no autorizó; sirve para mostrar que sin consentimiento no se genera el PDF.
 - **Repuestos:** 5 repuestos. Dos están **bajo el mínimo** y muestran alerta:
@@ -166,6 +166,8 @@ El menú de la izquierda cambia según el rol. Aquí van en el orden del menú.
 **Qué hace:**
 - Se cobra en **bolivianos o dólares**, en **efectivo o QR**.
 - Si se paga en otra moneda que la de la venta, convierte con el **tipo de cambio del día**.
+- Al abrir **Cobros**, AutoNexo consulta la [tabla oficial del BCB](https://www.bcb.gob.bo/librerias/indicadores/otras/ultimo.php) si al negocio le falta el valor del día. La pantalla muestra fecha y fuente. También puedes entrar directamente desde **Ventas → Cobrar**.
+- Si falla la consulta o la tabla tiene otra fecha, usa **Reintentar consulta al BCB** o registra el monto y la fuente manualmente. Si hay una cotización anterior, el formulario avisa qué fecha está usando. El valor registrado para hoy se conserva.
 - La vista previa muestra qué cuotas se pagan con ese monto. Un pago parcial queda a cuenta de la siguiente cuota.
 
 **Reglas:**
@@ -277,13 +279,14 @@ Navegador  →  Laravel (PHP)  →  PostgreSQL
 
 ### Pruebas automáticas
 
-- Hay **469 pruebas** hechas con Pest. Corren sobre una base aparte, `autonexo_test`, así nunca tocan los datos de la demo.
+- Hay **479 pruebas** hechas con Pest. Corren sobre una base aparte, `autonexo_test`, así nunca tocan los datos de la demo.
 - Cada criterio de aceptación (CA) de los documentos tiene su prueba. La tabla de trazabilidad del README dice cuál es cuál.
 - Se ejecutan con `php artisan test`, y en GitHub también corren solas en cada commit (GitHub Actions).
 
 ### Respaldo
 
 - Hay un respaldo **automático cada noche** mientras `composer run dev` está corriendo, y uno **manual** desde la pantalla Respaldos.
+- Las copias nuevas usan AES-256. Guarda la clave de recuperación por separado. Consulta el [procedimiento de restauración](RESPALDO.md).
 - La restauración se probó de verdad con `php artisan autonexo:probar-restauracion --generar`: respalda, restaura en una base limpia y compara conteos y saldos.
 
 ### Tecnologías
@@ -296,7 +299,7 @@ Navegador  →  Laravel (PHP)  →  PostgreSQL
 | PDF | barryvdh/laravel-dompdf | Comprobantes y estado de cuenta |
 | Excel | maatwebsite/excel | Plantilla de carga inicial y exportación |
 | Respaldo | spatie/laravel-backup | Respaldo diario y manual |
-| Pruebas | Pest 4 | Las 469 pruebas |
+| Pruebas | Pest 4 | Las 479 pruebas |
 | Código | Git y GitHub | Un commit por PBI y pruebas automáticas |
 
 ---
@@ -317,7 +320,7 @@ Usa dos pestañas del navegador, o una normal y otra de incógnito: una con el *
 | 7:00 | **Cartera** por tramos y **Cierre de caja** | «Aquí está la deuda por antigüedad y quién está en mora. Al final del día el cajero cierra la caja; si falta plata, tiene que explicar por qué.» |
 | 8:00 | **Transferencias**: marcas el pago del IMT | «El trámite tiene seis pasos, incluido el registro en el RUAT. El plazo del IMT se cuenta en días hábiles, sin fines de semana ni feriados de Bolivia. Al terminar los pasos, el auto queda entregado.» |
 | 9:00 | **Medición de uso** y **Respaldos** | «Medimos si el sistema ayuda: los cobros del mismo día subieron de 71 % a 84 % con el recordatorio de cierre. Y hay respaldo automático cada noche, con la restauración probada.» |
-| 9:30 | Terminal: `php artisan test`, y GitHub: commits y tablero | «Las 469 pruebas automáticas cubren los cálculos, los permisos y los flujos del sistema.» |
+| 9:30 | Terminal: `php artisan test`, y GitHub: commits y tablero | «Las 479 pruebas automáticas cubren los cálculos, los permisos y los flujos del sistema.» |
 
 **Si tienes menos tiempo:** usa el guion corto de 5 minutos que está al final del [README](README.md).
 
@@ -340,7 +343,7 @@ No lo puede borrar ni editar. El dueño lo anula con un motivo, el saldo se reca
 Todo se calcula en centavos enteros. Cada cuota se redondea a 2 decimales y la diferencia va en la última. El spike del PBI-01 lo comprobó con 300 casos sin ninguna diferencia.
 
 **¿Qué tipo de cambio usa?**
-El del día, que registra el negocio. La venta puede usar el tipo oficial o uno **pactado** con el comprador. Si el cajero lo cambia, debe dar un motivo, y queda guardado.
+El sistema consulta el tipo oficial del BCB o usa el registrado por el negocio. La venta también puede usar un tipo **pactado** con el comprador. Si el cajero modifica el tipo oficial para un cobro, el motivo queda guardado.
 
 **¿Qué pasa con un pago por QR?**
 Queda «por confirmar» hasta que el dueño ve el dinero en su cuenta y lo confirma. Mientras tanto no baja la deuda en la cartera, pero sí cuenta en el cierre de caja del cajero, porque él lo recibió.
@@ -355,7 +358,7 @@ Son 10 días hábiles desde la minuta, sin fines de semana ni feriados de Bolivi
 Hay un respaldo automático cada noche y uno manual. La restauración se probó: respalda, restaura en una base limpia y compara que los conteos y los saldos sean iguales. El dueño también puede exportar todo a Excel.
 
 **¿Cómo saben que funciona?**
-Hay 469 pruebas automáticas. Corren en la computadora y en GitHub en cada commit.
+Hay 479 pruebas automáticas. Corren en la computadora y en GitHub en cada commit.
 
 **¿Los datos son reales?**
 No, son simulados, como se permitió. Las fotos son libres, de Unsplash, y cada una corresponde a su modelo. Los créditos están en el README.
@@ -382,7 +385,7 @@ Sí. Las pantallas se adaptan, y en la misma red WiFi se entra con la IP de la c
 | No aparece la alerta del IMT ni las cuotas vencidas | La demo se cargó hace días: ejecuta `php artisan autonexo:demo` |
 | Las fotos no cambian después de reiniciar la demo | Recarga con `Ctrl + F5` |
 | El celular no entra | La misma red WiFi, permitir PHP en el firewall en redes privadas, y la IP correcta (`ipconfig`) |
-| «Registra primero el tipo de cambio del día» | Registra el tipo de cambio en la pantalla de Cobros. Pasa si la demo se cargó otro día |
+| «Registra primero el tipo de cambio del día» | Abre Cobros, reintenta la consulta al BCB o registra el valor y la fuente manualmente |
 | Olvidaste la contraseña de un usuario demo | Todas son `password` |
 
 ---
