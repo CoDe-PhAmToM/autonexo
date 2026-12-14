@@ -19,7 +19,7 @@ Construye los **17 PBI del MVP** del Entregable Parcial I, en el orden del **bac
 | Pantallas | Livewire 3 (Volt) + Flux + Tailwind CSS 4 |
 | Base de datos | PostgreSQL |
 | Librerías | spatie/laravel-permission (roles), maatwebsite/excel (carga y exportación), barryvdh/laravel-dompdf (PDF), spatie/laravel-backup (respaldo) |
-| Pruebas | Pest 4: **500 pruebas** |
+| Pruebas | Pest 4: **501 pruebas** |
 
 ## Instalación (Windows)
 
@@ -103,7 +103,7 @@ Para enviarlos de verdad con Gmail:
 |---|---|
 | `php artisan autonexo:plan` | Lista negocios, planes, vigencias y uso de cupos. [Cómo asignar o renovar un plan](GUIA.md#consultar-cambiar-o-renovar-el-plan) |
 | `php artisan autonexo:demo` | Borra la base y carga los datos de demostración (pide confirmación) |
-| `php artisan test` | Corre las 500 pruebas sobre la base `autonexo_test` |
+| `php artisan test` | Corre las 501 pruebas sobre la base `autonexo_test` |
 | `php artisan test --filter=CalculadoraDePlan` | Informe del spike PBI-01 (300 casos) |
 | `php tests/Rendimiento/cartera.php` | [PR-08, carga de Cartera en Chrome](GUIA.md#rendimiento-de-cartera) con 20.000 cuotas en una base temporal. Se requiere P90 inferior a 3 s |
 | `php artisan autonexo:probar-restauracion --generar` | Respalda, restaura en una base limpia y compara conteos y saldos (CA-21) |

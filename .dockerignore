@@ -31,3 +31,13 @@
 !package.json
 !package-lock.json
 !vite.config.js
+# Nunca copiar cachés, bases locales, datos de usuario ni archivos de desarrollo.
+**/.env*
+bootstrap/cache/
+database/*.sqlite*
+database/seeders/
+database/factories/
+public/hot
+public/storage/
+public/build/
+storage/

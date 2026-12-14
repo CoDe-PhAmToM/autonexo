@@ -2,10 +2,13 @@
 
 namespace App\Providers;
 
+use Aws\CommandInterface;
+use Aws\Middleware;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -32,6 +35,20 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         DB::prohibitDestructiveCommands($this->app->isProduction());
+
+        // En Supabase el bucket define la privacidad. Su API S3 no admite ACL por objeto.
+        Storage::extend('supabase', function ($app, array $config) {
+            $disco = $app['filesystem']->createS3Driver($config);
+            $disco->getClient()->getHandlerList()->appendInit(Middleware::mapCommand(
+                static function (CommandInterface $comando): CommandInterface {
+                    unset($comando['ACL']);
+
+                    return $comando;
+                }
+            ));
+
+            return $disco;
+        });
 
         // Nombres cortos en la bitácora (auditable_type = "vehiculo" en lugar de la clase completa).
         Relation::morphMap([

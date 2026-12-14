@@ -4,6 +4,8 @@ use App\Models\Respaldo;
 use App\Models\User;
 use App\Support\Imagenes;
 use App\Support\Roles;
+use GuzzleHttp\Promise\Create;
+use GuzzleHttp\Psr7\Response;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Spatie\Backup\Config\Config;
@@ -35,6 +37,30 @@ test('las imágenes definitivas se leen del disco privado configurado', function
     $local->assertMissing($ruta);
     $remoto->assertExists($ruta);
     expect(Imagenes::responder($ruta)->getStatusCode())->toBe(200);
+});
+
+test('el cliente S3 firma la subida a Supabase sin enviar ACL de Amazon', function () {
+    $peticiones = [];
+    $disco = Storage::build(array_replace(config('filesystems.disks.s3'), [
+        'driver' => 'supabase',
+        'key' => 'prueba',
+        'secret' => 'prueba',
+        'region' => 'us-east-1',
+        'endpoint' => 'https://prueba.storage.supabase.co/storage/v1/s3',
+        'bucket' => 'autonexo-archivos',
+        'use_path_style_endpoint' => true,
+        'http_handler' => function ($request) use (&$peticiones) {
+            $peticiones[] = $request;
+
+            return Create::promiseFor(new Response(200, ['ETag' => '"prueba"']));
+        },
+    ]));
+    $disco->put('vehiculos/1/ejemplo.jpg', 'ejemplo');
+    expect($peticiones)->toHaveCount(1)
+        ->and($peticiones[0]->getMethod())->toBe('PUT')
+        ->and($peticiones[0]->getUri()->getPath())->toBe('/storage/v1/s3/autonexo-archivos/vehiculos/1/ejemplo.jpg')
+        ->and($peticiones[0]->hasHeader('authorization'))->toBeTrue()
+        ->and($peticiones[0]->hasHeader('x-amz-acl'))->toBeFalse();
 });
 
 test('el programador sin clave no genera copias y la restauración remota se bloquea', function () {

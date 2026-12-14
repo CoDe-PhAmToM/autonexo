@@ -35,7 +35,7 @@ La instalación y los comandos están en el [README](README.md). El respaldo est
 **Lo que se construyó:**
 - Los 17 PBI del MVP, en el orden del backlog v2 del documento de Kanban.
 - Un commit por PBI.
-- 500 pruebas automáticas.
+- 501 pruebas automáticas.
 
 ---
 
@@ -299,7 +299,7 @@ Navegador  →  Laravel (PHP)  →  PostgreSQL
 
 ### Pruebas automáticas
 
-- Hay **500 pruebas** hechas con Pest. Corren sobre una base aparte, `autonexo_test`, así nunca tocan los datos de la demo.
+- Hay **501 pruebas** hechas con Pest. Corren sobre una base aparte, `autonexo_test`, así nunca tocan los datos de la demo.
 - Cada criterio de aceptación (CA) de los documentos tiene su prueba. La tabla de trazabilidad del README dice cuál es cuál.
 - Se ejecutan con `php artisan test`, y en GitHub también corren solas en cada commit (GitHub Actions).
 
@@ -336,7 +336,7 @@ La prueba usó Chrome 158, PHP 8.5 y PostgreSQL 18 en Windows. Abrió Cartera 30
 | PDF | barryvdh/laravel-dompdf | Comprobantes y estado de cuenta |
 | Excel | maatwebsite/excel | Plantilla de carga inicial y exportación |
 | Respaldo | spatie/laravel-backup | Respaldo diario y manual |
-| Pruebas | Pest 4 | Las 500 pruebas |
+| Pruebas | Pest 4 | Las 501 pruebas |
 | Código | Git y GitHub | Un commit por PBI y pruebas automáticas |
 
 ---
@@ -357,7 +357,7 @@ Usa dos pestañas del navegador, o una normal y otra de incógnito: una con el *
 | 7:00 | **Cartera** por tramos y **Cierre de caja** | «Aquí está la deuda por antigüedad y quién está en mora. Al final del día el cajero cierra la caja; si falta plata, tiene que explicar por qué.» |
 | 8:00 | **Transferencias**: marcas el pago del IMT | «El trámite tiene seis pasos, incluido el registro en el RUAT. El plazo del IMT se cuenta en días hábiles, sin fines de semana ni feriados de Bolivia. Al terminar los pasos, el auto queda entregado.» |
 | 9:00 | **Medición de uso** y **Respaldos** | «Medimos si el sistema ayuda: los cobros del mismo día subieron de 71 % a 84 % con el recordatorio de cierre. Y hay respaldo automático cada noche, con la restauración probada.» |
-| 9:30 | Terminal: `php artisan test`, y GitHub: commits y tablero | «Las 500 pruebas automáticas cubren los cálculos, los permisos y los flujos del sistema.» |
+| 9:30 | Terminal: `php artisan test`, y GitHub: commits y tablero | «Las 501 pruebas automáticas cubren los cálculos, los permisos y los flujos del sistema.» |
 
 **Si tienes menos tiempo:** usa el guion corto de 5 minutos que está al final del [README](README.md).
 
@@ -395,7 +395,7 @@ Son 10 días hábiles desde la minuta, sin fines de semana ni feriados de Bolivi
 Hay un respaldo automático cada noche y uno manual. La restauración se probó: respalda, restaura en una base limpia y compara que los conteos y los saldos sean iguales. El dueño también puede exportar todo a Excel.
 
 **¿Cómo saben que funciona?**
-Hay 500 pruebas automáticas. Corren en la base de pruebas local. En GitHub la rama de despliegue comprueba la imagen Docker con PostgreSQL temporal.
+Hay 501 pruebas automáticas. Corren en la base de pruebas local. En GitHub la rama de despliegue comprueba la imagen Docker con PostgreSQL temporal.
 
 **¿Los datos son reales?**
 No, son simulados, como se permitió. Las fotos son libres, de Unsplash, y cada una corresponde a su modelo. Los créditos están en el README.

@@ -44,7 +44,7 @@ Comprueba **Respaldos** y **Storage** después de la primera ejecución. Un regi
 ## 5. Límites y actualizaciones
 
 - [Render Free](https://render.com/docs/free) suspende el servicio tras 15 minutos sin tráfico. La primera visita puede tardar alrededor de un minuto. Abre el sitio antes de exponer. Los archivos temporales y las subidas en curso pueden perderse durante un reinicio.
-- [Supabase Free](https://supabase.com/pricing) incluye 500 MB de base y 1 GB de archivos compartido por los dos buckets. El proyecto puede pausarse tras una semana de inactividad. Reanúdalo en Supabase si se pausa.
+- [Supabase Free](https://supabase.com/pricing) incluye 500 MB de base y 1 GB de archivos compartido por los dos buckets. El proyecto puede pausarse tras una semana de inactividad. Reanúdalo en Supabase si se pausa. El [máximo por archivo](https://supabase.com/docs/guides/storage/uploads/file-limits) es 50 MB en el plan gratuito. Si un ZIP se aproxima a ese tamaño, prepara otro destino antes de que fallen las copias.
 - Antes de actualizar, descarga las copias, revisa la [prueba del contenedor](https://github.com/CoDe-PhAmToM/autonexo/actions) y usa **Manual Deploy** en Render. El arranque aplica las migraciones pendientes. Volver a una imagen anterior no revierte los cambios de la base.
 - Si falla el inicio, revisa **Logs** en Render, el servidor, el prefijo del usuario y la contraseña del rol. Si falla una foto, comprueba el endpoint S3, la región y los nombres de los buckets. Comparte únicamente mensajes sin credenciales.
 
