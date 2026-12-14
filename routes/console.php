@@ -1,9 +1,59 @@
 <?php
 
+use App\Models\Negocio;
 use App\Servicios\Respaldos;
+use App\Servicios\Suscripciones;
 use App\Servicios\TipoCambioBcb;
+use App\Support\PlanComercial;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
+
+Artisan::command('autonexo:plan {negocio? : ID del negocio} {plan? : basico o estandar}', function (Suscripciones $servicio) {
+    $id = $this->argument('negocio');
+    if ($id !== null && ! ctype_digit($id)) {
+        $this->error('Escribe el ID numérico del negocio.');
+
+        return 1;
+    }
+
+    $negocios = Negocio::when($id !== null, fn ($q) => $q->whereKey($id))
+        ->withCount(['usuarios', 'stock'])->orderBy('id')->get();
+    if ($negocios->isEmpty()) {
+        $this->error('No se encontró el negocio.');
+
+        return 1;
+    }
+
+    $this->table(['ID', 'Negocio', 'Plan', 'Hasta', 'Usuarios', 'Stock'], $negocios->map(fn ($n) => [
+        $n->id, $n->nombre, $n->plan->nombre(), $n->plan_fin->format('d/m/Y'), $n->usuarios_count, $n->stock_count,
+    ]));
+    if ($this->argument('plan') === null) {
+        return 0;
+    }
+
+    $plan = PlanComercial::tryFrom($this->argument('plan'));
+    if (! $plan || $plan === PlanComercial::Piloto) {
+        $this->error('Elige basico o estandar. El piloto es único y el Pro todavía no está disponible.');
+
+        return 1;
+    }
+
+    $negocio = $negocios->first();
+    if ($negocio->usuarios_count > $plan->usuarios() || $negocio->stock_count > $plan->stock()) {
+        $this->warn('El negocio supera algún cupo. Conservará sus datos y solo podrá hacer altas donde tenga espacio.');
+    }
+    $accion = $negocio->plan === $plan && $negocio->planVigente() ? 'Extender un mes' : 'Activar desde hoy por un mes';
+    if (! $this->confirm("¿{$accion} el plan {$plan->nombre()} de Bs {$plan->tarifa()} para {$negocio->nombre}?")) {
+        $this->info('Sin cambios.');
+
+        return 0;
+    }
+
+    $actualizado = $servicio->asignar($negocio, $plan);
+    $this->info('Plan '.$plan->nombre().' vigente hasta el '.$actualizado->plan_fin->format('d/m/Y').' inclusive.');
+
+    return 0;
+})->purpose('Consultar planes o asignar y renovar un mes por negocio, sin efectuar cobros');
 
 /*
  * PBI-21: respaldo diario (requiere el programador de Laravel: php artisan schedule:work).

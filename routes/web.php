@@ -26,6 +26,7 @@ Route::middleware(['auth'])->group(function () {
 
     // PBI-02: usuarios y roles
     Volt::route('usuarios', 'usuarios.index')->middleware('can:usuarios.gestionar')->name('usuarios.index');
+    Route::view('mi-plan', 'mi-plan')->middleware('can:usuarios.gestionar')->name('plan');
 
     // PBI-03: vehículos
     Route::middleware('can:vehiculos.ver')->group(function () {

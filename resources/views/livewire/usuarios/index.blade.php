@@ -1,8 +1,8 @@
 <?php
 
 use App\Models\User;
+use App\Servicios\Suscripciones;
 use App\Support\Roles;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules;
 use Livewire\Attributes\Computed;
@@ -44,7 +44,7 @@ new #[Title('Usuarios')] class extends Component {
             'password' => ['required', 'string', Rules\Password::defaults()],
         ], [], ['name' => 'nombre', 'email' => 'correo', 'password' => 'contraseña']);
 
-        DB::transaction(function () use ($datos) {
+        app(Suscripciones::class)->altaUsuario(function () use ($datos) {
             $user = User::create([
                 'negocio_id' => auth()->user()->negocio_id,
                 'name' => $datos['name'],
@@ -79,6 +79,7 @@ new #[Title('Usuarios')] class extends Component {
             <flux:heading size="lg" class="mb-4">Nuevo usuario</flux:heading>
 
             <form wire:submit="crear" class="flex flex-col gap-4">
+                <flux:error name="plan" />
                 <flux:input wire:model="name" label="Nombre" required />
                 <flux:input wire:model="email" label="Correo" type="email" required />
                 <flux:select wire:model="rol" label="Rol">

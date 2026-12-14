@@ -35,7 +35,7 @@ La instalación y los comandos están en el [README](README.md). El respaldo est
 **Lo que se construyó:**
 - Los 17 PBI del MVP, en el orden del backlog v2 del documento de Kanban.
 - Un commit por PBI.
-- 479 pruebas automáticas.
+- 490 pruebas automáticas.
 
 ---
 
@@ -181,7 +181,7 @@ El menú de la izquierda cambia según el rol. Aquí van en el orden del menú.
 **Qué es:** quién debe y cuánto.
 
 **Qué muestra:**
-- La deuda separada por **tramos de antigüedad**: por vencer, 1 a 30 días, 31 a 60 días y más de 60 días.
+- El total por cobrar y el saldo vencido por moneda. El piloto y el Estándar vigentes también muestran la deuda por **tramos de antigüedad** (por vencer, 1 a 30 días, 31 a 60 días y más de 60 días).
 - Los pagos QR por confirmar, aparte.
 - La lista de **compradores en mora**.
 
@@ -234,9 +234,29 @@ En **Transferencias**, abre el trámite, indica la fecha y el responsable del re
 | Pantalla | Qué hace | PBI |
 |---|---|---|
 | **Usuarios** | Crear usuarios y asignarles uno de los 4 roles | 02 |
+| **Mi plan** | Consultar la vigencia, tarifa y cupos del negocio | M07 |
 | **Medición de uso** | Cobros del mismo día, consultas de cartera y tiempos, sin datos personales | 23 |
 | **Respaldos** | Respaldo manual y el automático de cada noche; exportar todos los registros a Excel | 21 |
 | **Carga inicial** | Importar vehículos y ventas a crédito vigentes desde Excel o CSV | 13 |
+
+### Consultar, cambiar o renovar el plan
+
+1. Entra como dueño y abre **Administración → Mi plan**. Verás el número del negocio, el periodo vigente y los cupos utilizados. El panel avisa desde siete días antes del vencimiento. La fecha final está incluida.
+2. Revisa qué plan se ajusta al lote. Cada negocio opera en un punto de venta.
+
+| Plan | Tarifa | Usuarios | Vehículos en stock | Mora por antigüedad |
+|---|---|---|---|---|
+| Prueba piloto | Bs 0 por 30 días, una sola vez | Sin tope durante la prueba | Sin tope durante la prueba | Sí |
+| Básico | Bs 250 al mes | 3 | 30 | No |
+| Estándar | Bs 450 al mes | 8 | 80 | Sí |
+
+3. Para cambiar de plan, comunica el número del negocio y el plan elegido a quien administra AutoNexo. Se cuentan todos los usuarios, incluido el dueño. Solo los vehículos en exhibición y reservados ocupan cupo. La demo tiene cuatro usuarios, por lo que el Estándar cubre al equipo completo.
+4. El administrador abre PowerShell en `D:\AutoNexo\autonexo` y ejecuta `php artisan autonexo:plan` para consultar los negocios. Este comando solo muestra información. Para aplicar un cambio, usa el ID que aparece en la lista. Por ejemplo, `php artisan autonexo:plan 1 estandar` o `php artisan autonexo:plan 1 basico`. Verifica el nombre, la tarifa y la operación antes de confirmar. Pulsa Enter para cancelar si hay algún error.
+5. Vuelve a abrir **Mi plan** para comprobar la fecha. Cambiar a otro plan inicia un mes desde hoy y reemplaza el periodo anterior. Repetir el mismo plan vigente agrega un mes a la fecha final. Si ya venció, el nuevo mes empieza hoy. La bitácora guarda el cambio. Los pagos se gestionan fuera del sistema.
+
+**Al llegar al límite**, se bloquean nuevas altas de ese tipo, incluso al cargar vehículos por Excel o CSV. Al bajar de plan se conservan los registros que superan el cupo y los usuarios mantienen su acceso.
+
+**Al vencer**, se suspenden las altas de usuarios y vehículos y el informe por antigüedad. Siguen disponibles los registros, las correcciones, ventas del stock existente, cobros, cartera general y respaldos, según los permisos de cada rol.
 
 ### Cargar vehículos y ventas
 
@@ -279,7 +299,7 @@ Navegador  →  Laravel (PHP)  →  PostgreSQL
 
 ### Pruebas automáticas
 
-- Hay **479 pruebas** hechas con Pest. Corren sobre una base aparte, `autonexo_test`, así nunca tocan los datos de la demo.
+- Hay **490 pruebas** hechas con Pest. Corren sobre una base aparte, `autonexo_test`, así nunca tocan los datos de la demo.
 - Cada criterio de aceptación (CA) de los documentos tiene su prueba. La tabla de trazabilidad del README dice cuál es cuál.
 - Se ejecutan con `php artisan test`, y en GitHub también corren solas en cada commit (GitHub Actions).
 
@@ -299,7 +319,7 @@ Navegador  →  Laravel (PHP)  →  PostgreSQL
 | PDF | barryvdh/laravel-dompdf | Comprobantes y estado de cuenta |
 | Excel | maatwebsite/excel | Plantilla de carga inicial y exportación |
 | Respaldo | spatie/laravel-backup | Respaldo diario y manual |
-| Pruebas | Pest 4 | Las 479 pruebas |
+| Pruebas | Pest 4 | Las 490 pruebas |
 | Código | Git y GitHub | Un commit por PBI y pruebas automáticas |
 
 ---
@@ -320,7 +340,7 @@ Usa dos pestañas del navegador, o una normal y otra de incógnito: una con el *
 | 7:00 | **Cartera** por tramos y **Cierre de caja** | «Aquí está la deuda por antigüedad y quién está en mora. Al final del día el cajero cierra la caja; si falta plata, tiene que explicar por qué.» |
 | 8:00 | **Transferencias**: marcas el pago del IMT | «El trámite tiene seis pasos, incluido el registro en el RUAT. El plazo del IMT se cuenta en días hábiles, sin fines de semana ni feriados de Bolivia. Al terminar los pasos, el auto queda entregado.» |
 | 9:00 | **Medición de uso** y **Respaldos** | «Medimos si el sistema ayuda: los cobros del mismo día subieron de 71 % a 84 % con el recordatorio de cierre. Y hay respaldo automático cada noche, con la restauración probada.» |
-| 9:30 | Terminal: `php artisan test`, y GitHub: commits y tablero | «Las 479 pruebas automáticas cubren los cálculos, los permisos y los flujos del sistema.» |
+| 9:30 | Terminal: `php artisan test`, y GitHub: commits y tablero | «Las 490 pruebas automáticas cubren los cálculos, los permisos y los flujos del sistema.» |
 
 **Si tienes menos tiempo:** usa el guion corto de 5 minutos que está al final del [README](README.md).
 
@@ -358,7 +378,7 @@ Son 10 días hábiles desde la minuta, sin fines de semana ni feriados de Bolivi
 Hay un respaldo automático cada noche y uno manual. La restauración se probó: respalda, restaura en una base limpia y compara que los conteos y los saldos sean iguales. El dueño también puede exportar todo a Excel.
 
 **¿Cómo saben que funciona?**
-Hay 479 pruebas automáticas. Corren en la computadora y en GitHub en cada commit.
+Hay 490 pruebas automáticas. Corren en la computadora y en GitHub en cada commit.
 
 **¿Los datos son reales?**
 No, son simulados, como se permitió. Las fotos son libres, de Unsplash, y cada una corresponde a su modelo. Los créditos están en el README.

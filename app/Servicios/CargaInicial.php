@@ -101,7 +101,7 @@ final class CargaInicial
             'chasis.unique' => "El chasis {$datos['chasis']} ya está registrado.",
         ], ['anio' => 'año', 'costo_usd' => 'costo', 'precio_usd' => 'precio'])->validate();
 
-        Vehiculo::create($datos);
+        app(Suscripciones::class)->altaVehiculo(fn () => Vehiculo::create($datos));
     }
 
     private function venta(array $fila): void

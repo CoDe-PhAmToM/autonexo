@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Vehiculo;
+use App\Servicios\Suscripciones;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Title;
 use Livewire\Volt\Component;
@@ -84,7 +85,7 @@ new #[Title('Vehículo')] class extends Component {
             $this->vehiculo->update($datos);
             $vehiculo = $this->vehiculo;
         } else {
-            $vehiculo = Vehiculo::create($datos);
+            $vehiculo = app(Suscripciones::class)->altaVehiculo(fn () => Vehiculo::create($datos));
         }
 
         $vehiculo->agregarFotos($this->fotos);
@@ -115,6 +116,7 @@ new #[Title('Vehículo')] class extends Component {
     </div>
 
     <flux:card>
+        <flux:error name="plan" />
         <form wire:submit="guardar" class="grid gap-4 sm:grid-cols-2">
             <div class="sm:col-span-2">
                 <flux:input wire:model="chasis" label="Chasis (VIN)" required placeholder="JTDBR32E720123456" />

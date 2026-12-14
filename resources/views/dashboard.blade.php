@@ -59,6 +59,15 @@
             @endcan
         </div>
 
+        @can('usuarios.gestionar')
+            @if ($aviso = $usuario->negocio?->avisoPlan())
+                <flux:callout icon="clock" color="amber">
+                    <flux:callout.heading>{{ $aviso }}</flux:callout.heading>
+                    <flux:callout.text><a class="underline" href="{{ route('plan') }}" wire:navigate>Ver mi plan</a></flux:callout.text>
+                </flux:callout>
+            @endif
+        @endcan
+
         @if ($cobrosSinCerrar > 0)
             <flux:callout icon="lock-open" color="amber">
                 <flux:callout.heading>Todavía no cerraste la caja de hoy</flux:callout.heading>
@@ -86,18 +95,20 @@
         <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             @if ($veCartera)
                 @forelse ($cartera as $moneda => $datos)
-                    @php $tramos = $datos['tramos']; $h = $alturas(array_values($tramos)); @endphp
                     <div class="vidrio tarjeta-dato entrar {{ $loop->first ? 'destacada' : '' }} flex flex-col gap-2 p-5" style="--i: {{ $i++ }}">
                         <span class="reflejo"></span>
                         <span class="font-mono text-[11px] uppercase tracking-[.16em] text-niebla">Por cobrar ({{ $simbolo($moneda) }})</span>
                         <span class="font-mono text-2xl tabular-nums {{ $loop->first ? 'texto-vivo' : '' }}"
                               data-contar="{{ $datos['total'] }}" data-prefijo="{{ $simbolo($moneda) }} ">{{ $simbolo($moneda) }} {{ Formato::monto($datos['total']) }}</span>
                         <span class="text-xs {{ (float) $datos['vencido'] > 0 ? 'text-mora' : 'text-niebla' }}">Vencido: {{ $simbolo($moneda) }} {{ Formato::monto($datos['vencido']) }}</span>
-                        <div class="barras mt-1" title="Por vencer · 1–30 · 31–60 · más de 60 días">
-                            @foreach (array_keys($tramos) as $j => $tramo)
-                                <span style="--h: {{ $h[$j] }}%; --b: {{ $coloresTramo[$tramo] }}; --j: {{ $j }}"></span>
-                            @endforeach
-                        </div>
+                        @if ($usuario->negocio->muestraAntiguedad())
+                            @php $tramos = $datos['tramos']; $h = $alturas(array_values($tramos)); @endphp
+                            <div class="barras mt-1" title="Por vencer · 1–30 · 31–60 · más de 60 días">
+                                @foreach (array_keys($tramos) as $j => $tramo)
+                                    <span style="--h: {{ $h[$j] }}%; --b: {{ $coloresTramo[$tramo] }}; --j: {{ $j }}"></span>
+                                @endforeach
+                            </div>
+                        @endif
                     </div>
                 @empty
                     <div class="vidrio tarjeta-dato entrar flex flex-col gap-2 p-5" style="--i: {{ $i++ }}">

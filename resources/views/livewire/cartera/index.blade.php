@@ -26,6 +26,7 @@ new #[Title('Cartera')] class extends Component {
         $negocio = auth()->user()->negocio_id;
 
         return [
+            'antiguedad' => auth()->user()->negocio->muestraAntiguedad(),
             'resumen' => collect($cartera->resumen($negocio))->sortKeysDesc(), // USD primero
             'mora' => $cartera->enMora($negocio),
             'qr' => $cartera->qrPorConfirmar(),
@@ -41,18 +42,21 @@ new #[Title('Cartera')] class extends Component {
 <div class="flex flex-col gap-6">
     <div>
         <flux:heading size="xl">Cartera</flux:heading>
-        <flux:subheading>Saldos pendientes confirmados al {{ today()->format('d/m/Y') }}, por antigüedad de la mora.</flux:subheading>
+        <flux:subheading>Saldos pendientes confirmados al {{ today()->format('d/m/Y') }}.</flux:subheading>
+        @unless ($antiguedad)
+            <flux:text>El desglose por antigüedad está disponible con la prueba piloto o el plan Estándar vigentes.</flux:text>
+        @endunless
     </div>
 
     @forelse ($resumen as $moneda => $datos)
         <div class="flex flex-col gap-3">
-            <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
-                <flux:card class="tarjeta-dato destacada lg:col-span-2">
+            <div class="grid gap-4 {{ $antiguedad ? 'sm:grid-cols-2 lg:grid-cols-6' : '' }}">
+                <flux:card class="tarjeta-dato destacada {{ $antiguedad ? 'lg:col-span-2' : '' }}">
                     <div class="text-sm text-zinc-500">Total por cobrar ({{ $simbolo($moneda) }})</div>
                     <div class="mt-1 font-mono text-3xl tabular-nums texto-vivo" data-contar="{{ $datos['total'] }}" data-prefijo="{{ $simbolo($moneda) }} ">{{ $simbolo($moneda) }} {{ Formato::monto($datos['total']) }}</div>
                     <div class="text-xs text-zinc-500">{{ $datos['cuotas'] }} cuotas con saldo · vencido {{ $simbolo($moneda) }} {{ Formato::monto($datos['vencido']) }}</div>
                 </flux:card>
-                @foreach (Cartera::TRAMOS as $clave => $nombre)
+                @foreach ($antiguedad ? Cartera::TRAMOS : [] as $clave => $nombre)
                     <flux:card class="tarjeta-dato">
                         <div class="text-sm text-zinc-500">{{ $nombre }}</div>
                         <div data-contar="{{ $datos['tramos'][$clave] }}" class="mt-1 font-mono text-xl tabular-nums {{ (float) $datos['tramos'][$clave] > 0 ? $colorTramo[$clave] : '' }}">

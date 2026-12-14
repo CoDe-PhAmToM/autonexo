@@ -41,6 +41,7 @@
                 @can('usuarios.gestionar')
                     <flux:navlist.group heading="Administración" class="grid">
                         <flux:navlist.item icon="users" :href="route('usuarios.index')" :current="request()->routeIs('usuarios.*')" wire:navigate>Usuarios</flux:navlist.item>
+                        <flux:navlist.item icon="credit-card" :href="route('plan')" :current="request()->routeIs('plan')" wire:navigate>Mi plan</flux:navlist.item>
                         @can('metricas.ver')
                             <flux:navlist.item icon="presentation-chart-line" :href="route('metricas.index')" :current="request()->routeIs('metricas.*')" wire:navigate>Medición de uso</flux:navlist.item>
                         @endcan
