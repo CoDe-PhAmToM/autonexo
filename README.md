@@ -19,7 +19,7 @@ Construye los **17 PBI del MVP** del Entregable Parcial I, en el orden del **bac
 | Pantallas | Livewire 3 (Volt) + Flux + Tailwind CSS 4 |
 | Base de datos | PostgreSQL |
 | Librerías | spatie/laravel-permission (roles), maatwebsite/excel (carga y exportación), barryvdh/laravel-dompdf (PDF), spatie/laravel-backup (respaldo) |
-| Pruebas | Pest 4: **490 pruebas** |
+| Pruebas | Pest 4: **491 pruebas** |
 
 ## Instalación (Windows)
 
@@ -93,8 +93,9 @@ Para enviarlos de verdad con Gmail:
 |---|---|
 | `php artisan autonexo:plan` | Lista negocios, planes, vigencias y uso de cupos. [Cómo asignar o renovar un plan](GUIA.md#consultar-cambiar-o-renovar-el-plan) |
 | `php artisan autonexo:demo` | Borra la base y carga los datos de demostración (pide confirmación) |
-| `php artisan test` | Corre las 490 pruebas sobre la base `autonexo_test` |
+| `php artisan test` | Corre las 491 pruebas sobre la base `autonexo_test` |
 | `php artisan test --filter=CalculadoraDePlan` | Informe del spike PBI-01 (300 casos) |
+| `php tests/Rendimiento/cartera.php` | [PR-08, carga de Cartera en Chrome](GUIA.md#rendimiento-de-cartera) con 20.000 cuotas en una base temporal. Se requiere P90 inferior a 3 s |
 | `php artisan autonexo:probar-restauracion --generar` | Respalda, restaura en una base limpia y compara conteos y saldos (CA-21) |
 | `php artisan autonexo:tipo-cambio --consultar` | Consulta en línea el tipo oficial del día en Bs/USD |
 | `php artisan autonexo:tipo-cambio` | Completa el valor del día en cada negocio que aún lo necesita. El programador lo intenta cada hora |
@@ -118,7 +119,7 @@ Para enviarlos de verdad con Gmail:
 | 07 | Cobro en Bs o USD, efectivo o QR por confirmar; tipo de cambio del día; anulación | CA-07.1 a 07.4 | `CobrosTest` |
 | 13 | Carga inicial desde Excel o CSV con errores por fila | CA-13 | `CargaInicialTest` |
 | 10 | Transferencia en seis pasos con RUAT, límite del IMT en días hábiles, alerta y cierre | CA-10.1 a 10.3 | `TransferenciasTest` |
-| 08 | Cartera por tramos de antigüedad; QR por confirmar aparte; compradores en mora | CA-08 | `CarteraYCajaTest` |
+| 08 | Cartera por antigüedad, QR por confirmar y mora paginada | CA-08, RNF-02 | `CarteraYCajaTest`, `RendimientoCarteraTest` y [PR-08 en Chrome](tests/Rendimiento/pr08-2026-12-14.csv) |
 | 22 | Cierre de caja diario con diferencias registradas y recordatorio | CA-22 | `CarteraYCajaTest` |
 | 21 | Respaldo diario y manual, restauración verificada, exportación solo del dueño | CA-21 | `RespaldosTest` y `autonexo:probar-restauracion` |
 | 09 | Alertas de cuotas vencidas en el panel | CA-09 | `AlertasComprobantesMedicionTest` |

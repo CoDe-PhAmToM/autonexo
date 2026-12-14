@@ -35,7 +35,7 @@ La instalación y los comandos están en el [README](README.md). El respaldo est
 **Lo que se construyó:**
 - Los 17 PBI del MVP, en el orden del backlog v2 del documento de Kanban.
 - Un commit por PBI.
-- 490 pruebas automáticas.
+- 491 pruebas automáticas.
 
 ---
 
@@ -183,7 +183,7 @@ El menú de la izquierda cambia según el rol. Aquí van en el orden del menú.
 **Qué muestra:**
 - El total por cobrar y el saldo vencido por moneda. El piloto y el Estándar vigentes también muestran la deuda por **tramos de antigüedad** (por vencer, 1 a 30 días, 31 a 60 días y más de 60 días).
 - Los pagos QR por confirmar, aparte.
-- La lista de **compradores en mora**.
+- La lista de **compradores en mora**, ordenada por días de atraso. Muestra hasta 25 filas por página. El conteo y los saldos incluyen todas las páginas.
 
 **PBI:** 08.
 
@@ -299,9 +299,26 @@ Navegador  →  Laravel (PHP)  →  PostgreSQL
 
 ### Pruebas automáticas
 
-- Hay **490 pruebas** hechas con Pest. Corren sobre una base aparte, `autonexo_test`, así nunca tocan los datos de la demo.
+- Hay **491 pruebas** hechas con Pest. Corren sobre una base aparte, `autonexo_test`, así nunca tocan los datos de la demo.
 - Cada criterio de aceptación (CA) de los documentos tiene su prueba. La tabla de trazabilidad del README dice cuál es cuál.
 - Se ejecutan con `php artisan test`, y en GitHub también corren solas en cada commit (GitHub Actions).
+
+### Rendimiento de Cartera
+
+El requisito **RNF-02** pide que el percentil 90 (P90) de la carga de Cartera con 20.000 cuotas sea menor a 3 segundos. Para calcularlo, ordena las 30 duraciones de menor a mayor y toma la que ocupa el puesto 27. Se incluye la primera carga.
+
+**Resultado local del 14 de diciembre de 2026** · P90 de **0,600 s**. Las 30 aperturas tardaron entre 0,3902 y 0,6385 s. [Ver los 30 tiempos en CSV](tests/Rendimiento/pr08-2026-12-14.csv). La ficha interactiva para presentar o imprimir está en `D:\AutoNexo\Documentacion\PR08_Cartera_2026-12-14.html`.
+
+**Cómo repetir la prueba PR-08**
+
+1. Abre PowerShell en `D:\AutoNexo\autonexo`. Se requiere Chrome, Node.js 20 o posterior, PHP, las dependencias de desarrollo y una cuenta local de PostgreSQL que pueda crear bases de datos. Usa la configuración normal por variables `DB_*` sin caché de configuración.
+2. Si acabas de actualizar el proyecto, ejecuta `npm ci` para instalar las dependencias y `npm run build` para compilar los recursos. En esta PC ya están preparados.
+3. Ejecuta `php tests/Rendimiento/cartera.php`. Si PowerShell no reconoce PHP en esta PC, usa `C:\PHP\php.exe tests/Rendimiento/cartera.php`. Se crea una base temporal con 1.000 ventas de 20 cuotas para un solo negocio. Se simulan 500 ventas en USD y 500 en Bs, con pagos completos y parciales, mora y vencimientos futuros. Al terminar se cierra el servidor de prueba y se elimina esa base.
+4. La consola indica si cumple. El detalle de la última ejecución queda en `storage/app/pr08-cartera.csv`. La columna `respuesta_ms` mide hasta recibir el HTML y `cartera_lista_ms` incluye el tiempo hasta mostrar los saldos, los tramos y la primera página de mora. Esta última columna determina el P90. Una carga fallida, importes incorrectos o un P90 de 3.000 ms o más hacen fallar la prueba.
+
+La prueba usó Chrome 158, PHP 8.5 y PostgreSQL 18 en Windows. Abrió Cartera 30 veces seguidas en una misma sesión de cajero, con los recursos compilados y la caché normal del navegador. El inicio de sesión se hizo antes de medir. Los resultados corresponden a esta PC con un usuario. Para evaluar Internet, 4G o usuarios simultáneos se requieren pruebas adicionales.
+
+**Medición de uso** registra el tiempo que tarda el servidor en calcular la cartera al abrirla. Cambiar de página mantiene el conteo de consultas. El tiempo completo del navegador se mide por separado con PR-08.
 
 ### Respaldo
 
@@ -319,7 +336,7 @@ Navegador  →  Laravel (PHP)  →  PostgreSQL
 | PDF | barryvdh/laravel-dompdf | Comprobantes y estado de cuenta |
 | Excel | maatwebsite/excel | Plantilla de carga inicial y exportación |
 | Respaldo | spatie/laravel-backup | Respaldo diario y manual |
-| Pruebas | Pest 4 | Las 490 pruebas |
+| Pruebas | Pest 4 | Las 491 pruebas |
 | Código | Git y GitHub | Un commit por PBI y pruebas automáticas |
 
 ---
@@ -340,7 +357,7 @@ Usa dos pestañas del navegador, o una normal y otra de incógnito: una con el *
 | 7:00 | **Cartera** por tramos y **Cierre de caja** | «Aquí está la deuda por antigüedad y quién está en mora. Al final del día el cajero cierra la caja; si falta plata, tiene que explicar por qué.» |
 | 8:00 | **Transferencias**: marcas el pago del IMT | «El trámite tiene seis pasos, incluido el registro en el RUAT. El plazo del IMT se cuenta en días hábiles, sin fines de semana ni feriados de Bolivia. Al terminar los pasos, el auto queda entregado.» |
 | 9:00 | **Medición de uso** y **Respaldos** | «Medimos si el sistema ayuda: los cobros del mismo día subieron de 71 % a 84 % con el recordatorio de cierre. Y hay respaldo automático cada noche, con la restauración probada.» |
-| 9:30 | Terminal: `php artisan test`, y GitHub: commits y tablero | «Las 490 pruebas automáticas cubren los cálculos, los permisos y los flujos del sistema.» |
+| 9:30 | Terminal: `php artisan test`, y GitHub: commits y tablero | «Las 491 pruebas automáticas cubren los cálculos, los permisos y los flujos del sistema.» |
 
 **Si tienes menos tiempo:** usa el guion corto de 5 minutos que está al final del [README](README.md).
 
@@ -378,7 +395,7 @@ Son 10 días hábiles desde la minuta, sin fines de semana ni feriados de Bolivi
 Hay un respaldo automático cada noche y uno manual. La restauración se probó: respalda, restaura en una base limpia y compara que los conteos y los saldos sean iguales. El dueño también puede exportar todo a Excel.
 
 **¿Cómo saben que funciona?**
-Hay 490 pruebas automáticas. Corren en la computadora y en GitHub en cada commit.
+Hay 491 pruebas automáticas. Corren en la computadora y en GitHub en cada commit.
 
 **¿Los datos son reales?**
 No, son simulados, como se permitió. Las fotos son libres, de Unsplash, y cada una corresponde a su modelo. Los créditos están en el README.

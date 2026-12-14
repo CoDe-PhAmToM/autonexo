@@ -1,36 +1,45 @@
 <?php
 
 use App\Servicios\Cartera;
+use App\Servicios\Metricas;
 use App\Support\Formato;
 use Livewire\Attributes\Title;
 use Livewire\Volt\Component;
+use Livewire\WithPagination;
 
 /**
  * PBI-08 (CA-08): cartera por cobrar, tramos de antigüedad, compradores en mora
  * y QR por confirmar aparte.
  */
 new #[Title('Cartera')] class extends Component {
-    public function mount(Cartera $cartera): void
-    {
-        abort_unless(auth()->user()->can('cartera.ver'), 403);
+    use WithPagination;
 
-        // PBI-23: cada consulta de cartera se cuenta, con el tiempo que tarda en calcularse.
-        $inicio = microtime(true);
-        $cartera->resumen(auth()->user()->negocio_id);
-        $cartera->enMora(auth()->user()->negocio_id);
-        app(\App\Servicios\Metricas::class)->carteraConsultada(auth()->user()->negocio_id, microtime(true) - $inicio);
+    private bool $apertura = false;
+
+    public function mount(): void
+    {
+        $this->apertura = true;
     }
 
     public function with(Cartera $cartera): array
     {
+        abort_unless(auth()->user()->can('cartera.ver'), 403);
         $negocio = auth()->user()->negocio_id;
+        $inicio = hrtime(true);
 
-        return [
+        $datos = [
             'antiguedad' => auth()->user()->negocio->muestraAntiguedad(),
             'resumen' => collect($cartera->resumen($negocio))->sortKeysDesc(), // USD primero
-            'mora' => $cartera->enMora($negocio),
+            'mora' => $cartera->paginaEnMora($negocio),
             'qr' => $cartera->qrPorConfirmar(),
         ];
+
+        // PBI-23 mide el cálculo inicial. Pasar de página no suma una consulta del piloto.
+        if ($this->apertura) {
+            app(Metricas::class)->carteraConsultada($negocio, (hrtime(true) - $inicio) / 1e9);
+        }
+
+        return $datos;
     }
 }; ?>
 
@@ -53,13 +62,13 @@ new #[Title('Cartera')] class extends Component {
             <div class="grid gap-4 {{ $antiguedad ? 'sm:grid-cols-2 lg:grid-cols-6' : '' }}">
                 <flux:card class="tarjeta-dato destacada {{ $antiguedad ? 'lg:col-span-2' : '' }}">
                     <div class="text-sm text-zinc-500">Total por cobrar ({{ $simbolo($moneda) }})</div>
-                    <div class="mt-1 font-mono text-3xl tabular-nums texto-vivo" data-contar="{{ $datos['total'] }}" data-prefijo="{{ $simbolo($moneda) }} ">{{ $simbolo($moneda) }} {{ Formato::monto($datos['total']) }}</div>
+                    <div class="mt-1 font-mono text-3xl tabular-nums texto-vivo">{{ $simbolo($moneda) }} {{ Formato::monto($datos['total']) }}</div>
                     <div class="text-xs text-zinc-500">{{ $datos['cuotas'] }} cuotas con saldo · vencido {{ $simbolo($moneda) }} {{ Formato::monto($datos['vencido']) }}</div>
                 </flux:card>
                 @foreach ($antiguedad ? Cartera::TRAMOS : [] as $clave => $nombre)
                     <flux:card class="tarjeta-dato">
                         <div class="text-sm text-zinc-500">{{ $nombre }}</div>
-                        <div data-contar="{{ $datos['tramos'][$clave] }}" class="mt-1 font-mono text-xl tabular-nums {{ (float) $datos['tramos'][$clave] > 0 ? $colorTramo[$clave] : '' }}">
+                        <div class="mt-1 font-mono text-xl tabular-nums {{ (float) $datos['tramos'][$clave] > 0 ? $colorTramo[$clave] : '' }}">
                             {{ Formato::monto($datos['tramos'][$clave]) }}
                         </div>
                     </flux:card>
@@ -82,11 +91,13 @@ new #[Title('Cartera')] class extends Component {
     @endif
 
     <flux:card class="overflow-x-auto">
-        <flux:heading size="lg" class="mb-3">Compradores en mora ({{ $mora->count() }})</flux:heading>
-        @if ($mora->isEmpty())
+        <flux:heading size="lg" class="mb-3">Compradores en mora ({{ $mora->total() }})</flux:heading>
+        @if ($mora->total() === 0)
             <flux:text>Nadie tiene cuotas vencidas.</flux:text>
+        @elseif ($mora->isEmpty())
+            <flux:button wire:click="resetPage">Volver a la primera página</flux:button>
         @else
-            <flux:table>
+            <flux:table :paginate="$mora">
                 <flux:table.columns>
                     <flux:table.column>Comprador</flux:table.column>
                     <flux:table.column>Teléfono</flux:table.column>

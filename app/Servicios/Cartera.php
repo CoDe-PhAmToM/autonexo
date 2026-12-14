@@ -3,6 +3,8 @@
 namespace App\Servicios;
 
 use App\Models\Cobro;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -76,20 +78,35 @@ final class Cartera
      */
     public function enMora(int $negocioId): Collection
     {
-        return collect(DB::select(<<<'SQL'
-            SELECT v.id AS venta_id, v.moneda, co.nombre, co.ci, co.telefono,
-                   ve.marca, ve.modelo, ve.anio, ve.placa,
-                   COUNT(*) AS cuotas_vencidas,
-                   SUM(c.monto - c.pagado) AS saldo_vencido,
-                   MAX(CAST(:hoy AS date) - c.vencimiento) AS dias_atraso
-            FROM cuotas c
-            JOIN ventas v ON v.id = c.venta_id
-            JOIN compradores co ON co.id = v.comprador_id
-            JOIN vehiculos ve ON ve.id = v.vehiculo_id
-            WHERE c.negocio_id = :negocio AND c.monto > c.pagado AND c.vencimiento < CAST(:hoy AS date)
-            GROUP BY v.id, v.moneda, co.nombre, co.ci, co.telefono, ve.marca, ve.modelo, ve.anio, ve.placa
-            ORDER BY dias_atraso DESC
-        SQL, ['hoy' => today()->toDateString(), 'negocio' => $negocioId]));
+        return $this->consultaMora($negocioId)->get();
+    }
+
+    public function paginaEnMora(int $negocioId): LengthAwarePaginator
+    {
+        return $this->consultaMora($negocioId)->paginate(25);
+    }
+
+    private function consultaMora(int $negocioId): Builder
+    {
+        $hoy = today()->toDateString();
+        // Agrupar por venta antes de sumar los datos del comprador y el vehículo.
+        $vencidas = DB::table('cuotas')
+            ->where('negocio_id', $negocioId)
+            ->whereColumn('monto', '>', 'pagado')
+            ->where('vencimiento', '<', $hoy)
+            ->groupBy('venta_id')
+            ->selectRaw('venta_id, COUNT(*) AS cuotas_vencidas, SUM(monto - pagado) AS saldo_vencido')
+            ->selectRaw('CAST(? AS date) - MIN(vencimiento) AS dias_atraso', [$hoy]);
+
+        return DB::query()->fromSub($vencidas, 'm')
+            ->join('ventas as v', 'v.id', '=', 'm.venta_id')
+            ->join('compradores as co', 'co.id', '=', 'v.comprador_id')
+            ->join('vehiculos as ve', 've.id', '=', 'v.vehiculo_id')
+            ->where('v.negocio_id', $negocioId)
+            ->where('co.negocio_id', $negocioId)
+            ->where('ve.negocio_id', $negocioId)
+            ->select('m.*', 'v.moneda', 'co.nombre', 'co.ci', 'co.telefono', 've.marca', 've.modelo', 've.anio', 've.placa')
+            ->orderByDesc('m.dias_atraso')->orderBy('m.venta_id');
     }
 
     /**
