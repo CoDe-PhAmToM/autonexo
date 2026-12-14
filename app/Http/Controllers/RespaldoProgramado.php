@@ -16,7 +16,12 @@ final class RespaldoProgramado
         abort_unless(strlen($clave) >= 32 && hash_equals($clave, (string) $request->bearerToken())
             && config('backup.backup.destination.disks.0') === 'respaldos', 404);
 
-        $marca = 'respaldo-diario:'.today()->toDateString();
+        // La copia de las 23:30 y un reintento pasada la medianoche pertenecen al mismo ciclo.
+        $inicio = now()->setTime(23, 30);
+        if ($inicio->isFuture()) {
+            $inicio->subDay();
+        }
+        $marca = 'respaldo-programado:'.$inicio->toDateString();
         if (! Cache::add($marca, true, now()->addMinutes(10))) {
             return response()->noContent();
         }

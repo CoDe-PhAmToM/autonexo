@@ -93,10 +93,15 @@ test('el programador guarda una sola copia cifrada diaria en el disco separado',
         'backup.backup.password' => bin2hex(random_bytes(32)),
     ]);
     app()->forgetInstance(Config::class);
+    $this->travelTo(today()->setTime(10, 0));
     $this->withToken($clave)->post('/tareas/respaldo')->assertNoContent();
+    $this->travelTo(today()->setTime(23, 30));
     $this->withToken($clave)->post('/tareas/respaldo')->assertNoContent();
-    expect(Respaldo::sole()->exitoso())->toBeTrue()
-        ->and($disco->allFiles())->toHaveCount(1);
+    $this->travel(40)->minutes();
+    $this->withToken($clave)->post('/tareas/respaldo')->assertNoContent();
+    expect(Respaldo::where('estado', 'exitoso')->count())->toBe(2)
+        ->and($disco->allFiles())->toHaveCount(2);
+    $this->travelBack();
     $zip = new ZipArchive;
     $zip->open($disco->path($disco->allFiles()[0]));
     expect($zip->statIndex(0)['encryption_method'])->toBe(ZipArchive::EM_AES_256);
