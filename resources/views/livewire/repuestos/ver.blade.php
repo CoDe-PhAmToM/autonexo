@@ -42,7 +42,7 @@ new #[Title('Kárdex')] class extends Component {
         $anterior = $this->repuesto->foto_path;
         $this->repuesto->update(['foto_path' => \App\Support\Imagenes::guardar($this->foto, 'repuestos/'.$this->repuesto->negocio_id, 1000)]);
         if ($anterior) {
-            \Illuminate\Support\Facades\Storage::disk('local')->delete($anterior);
+            \Illuminate\Support\Facades\Storage::disk(config('filesystems.privados'))->delete($anterior);
         }
         $this->reset('foto');
         $this->dispatch('foto-guardada');

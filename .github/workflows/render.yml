@@ -1,0 +1,65 @@
+name: Probar imagen de Render
+
+on:
+  push:
+    branches: [despliegue/render-supabase]
+
+permissions:
+  contents: read
+
+jobs:
+  imagen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compilar el servidor y la interfaz
+        run: docker build -t autonexo:prueba .
+      - name: Comprobar el inicio con PostgreSQL desechable
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker network create prueba
+          mkdir "$RUNNER_TEMP/tls"
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=datos \
+            -keyout "$RUNNER_TEMP/tls/db.key" -out "$RUNNER_TEMP/tls/db.crt" 2>/dev/null
+          sudo chown 999:999 "$RUNNER_TEMP/tls/db.key"
+          sudo chmod 600 "$RUNNER_TEMP/tls/db.key"
+          docker run -d --name datos --network prueba -e POSTGRES_PASSWORD="$(openssl rand -hex 24)" \
+            -v "$RUNNER_TEMP/tls:/tls:ro" postgres:18 \
+            -c ssl=on -c ssl_cert_file=/tls/db.crt -c ssl_key_file=/tls/db.key
+          for i in {1..40}; do
+            if docker exec datos pg_isready -h 127.0.0.1 -U postgres; then break; fi
+            sleep 2
+          done
+          sql() { docker exec -i datos psql -X -qAt -U postgres -v ON_ERROR_STOP=1 "$@"; }
+          sql -c 'create role anon; create role authenticated;'
+          clave=$(sql < deploy/render/supabase.sql)
+          # El pooler añade el identificador del proyecto al usuario de conexión.
+          sql -c 'alter role autonexo_app rename to "autonexo_app.local";'
+          python3 - <<'PY' > "$RUNNER_TEMP/prueba.env"
+          import secrets, json
+          for linea in open('render.yaml'):
+              if '- key:' in linea:
+                  nombre = linea.split(':', 1)[1].strip()
+              if 'value:' in linea:
+                  print(nombre + '=' + json.loads(linea.split(':', 1)[1]))
+              if 'generateValue:' in linea:
+                  print(nombre + '=' + secrets.token_hex(32))
+          PY
+          docker run -d --network prueba --name web -p 127.0.0.1:10000:10000 \
+            --env-file "$RUNNER_TEMP/prueba.env" -e RENDER_EXTERNAL_URL=https://localhost \
+            -e DB_HOST=datos -e DB_USERNAME=autonexo_app.local -e DB_PASSWORD="$clave" \
+            -e AWS_DEFAULT_REGION=us-east-1 -e AWS_ENDPOINT=https://storage.invalid \
+            -e AWS_ACCESS_KEY_ID=prueba -e AWS_SECRET_ACCESS_KEY=prueba \
+            autonexo:prueba
+          trap 'docker logs web' ERR
+          curl --retry 8 --retry-connrefused --retry-delay 4 -fsS http://localhost:10000/up >/dev/null
+          curl -fsS http://localhost:10000/login > "$RUNNER_TEMP/login.html"
+          grep -q '/build/assets/' "$RUNNER_TEMP/login.html"
+          curl -fsS http://localhost:10000/activar >/dev/null
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:10000/register)" = 404
+          test "$(sql -c 'select count(*) from autonexo.users')" = 0
+          docker exec web sh -c 'test ! -f .env && test ! -f public/hot && pg_dump --version'

@@ -107,7 +107,7 @@ class Vehiculo extends Model
         abort_unless($foto->vehiculo_id === $this->id, 404);
 
         $antes = $this->fotos()->count();
-        \Illuminate\Support\Facades\Storage::disk('local')->delete($foto->path);
+        \Illuminate\Support\Facades\Storage::disk(config('filesystems.privados'))->delete($foto->path);
         $foto->delete();
 
         $this->unsetRelation('fotos');

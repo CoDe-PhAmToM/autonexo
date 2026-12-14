@@ -20,6 +20,7 @@ final class VerificarProduccion extends Command
         $host = strtolower((string) parse_url($url, PHP_URL_HOST));
         $clave = (string) config('app.key');
         $respaldo = (string) config('backup.backup.password');
+        $nube = config('filesystems.privados') === 's3';
         $bin = config('database.connections.pgsql.dump.dump_binary_path');
         $buscador = new ExecutableFinder;
         $herramienta = fn ($nombre) => $bin
@@ -35,8 +36,8 @@ final class VerificarProduccion extends Command
             'Cookie de sesión segura, HttpOnly y SameSite' => config('session.secure') === true
                 && config('session.http_only') === true && in_array(config('session.same_site'), ['lax', 'strict'], true),
             'Registro web cerrado para el piloto administrado' => config('app.registro_publico') === false,
-            'Sesiones, caché y cola en base de datos' => config('session.driver') === 'database'
-                && config('cache.default') === 'database' && config('queue.default') === 'database',
+            'Sesiones y caché persistentes con cola adecuada al servidor' => config('session.driver') === 'database'
+                && config('cache.default') === 'database' && config('queue.default') === ($nube ? 'sync' : 'database'),
             'Recursos compilados sin public/hot' => $this->recursosListos(),
             'Escritura en almacenamiento y caché para el usuario actual' => is_writable(storage_path('app/private'))
                 && is_writable(storage_path('logs')) && is_writable(storage_path('framework/views'))
@@ -44,13 +45,24 @@ final class VerificarProduccion extends Command
             'Contraseña de respaldo independiente de al menos 24 caracteres' => strlen(trim($respaldo)) >= 24
                 && ! in_array($respaldo, [$clave, config('database.connections.pgsql.password')], true),
             'Herramientas pg_dump y psql disponibles' => $herramienta('pg_dump') && $herramienta('psql'),
-            'Correo SMTP para recuperar contraseñas configurado' => config('mail.default') === 'smtp'
-                && filled(config('mail.mailers.smtp.host')) && filled(config('mail.mailers.smtp.username'))
-                && filled(config('mail.mailers.smtp.password')) && filter_var(config('mail.from.address'), FILTER_VALIDATE_EMAIL),
+            'Correo para recuperar contraseñas configurado' => filter_var(config('mail.from.address'), FILTER_VALIDATE_EMAIL)
+                && (config('mail.default') === 'resend' && filled(config('services.resend.key'))
+                    || config('mail.default') === 'smtp' && filled(config('mail.mailers.smtp.host'))
+                    && filled(config('mail.mailers.smtp.username')) && filled(config('mail.mailers.smtp.password'))),
             'Configuración en caché' => app()->configurationIsCached(),
         ];
 
         try {
+            if ($nube) {
+                $s3 = config('filesystems.disks.s3');
+                $destino = config('filesystems.disks.respaldos.bucket');
+                $controles['Discos separados para archivos y respaldos'] = filled($s3['bucket']) && filled($destino)
+                    && $destino !== $s3['bucket'] && filled($s3['key']) && filled($s3['secret'])
+                    && str_starts_with((string) $s3['endpoint'], 'https://')
+                    && config('backup.backup.destination.disks.0') === 'respaldos';
+                $controles['Esquema autonexo y conexión TLS'] = config('database.connections.pgsql.sslmode') === 'require'
+                    && DB::scalar('select current_schema()') === 'autonexo';
+            }
             $db = DB::selectOne('SELECT current_database() AS nombre, rolsuper, rolcreatedb FROM pg_roles WHERE rolname = current_user');
             $controles['PostgreSQL con usuario limitado y base independiente de las pruebas'] = DB::getDriverName() === 'pgsql'
                 && ! $db->rolsuper && ! $db->rolcreatedb && ! preg_match('/(_test|_restauracion|_pr08_.*)$/D', $db->nombre);
@@ -68,7 +80,7 @@ final class VerificarProduccion extends Command
             $this->line(($ok ? '[OK] ' : '[PENDIENTE] ').$control);
             $fallos += (int) ! $ok;
         }
-        $this->line('Verifica aparte DNS, certificado, acceso externo, entrega del correo, cron, trabajador de cola y restauración.');
+        $this->line('Verifica aparte HTTPS, acceso externo, correo, archivos, programación y restauración de respaldos.');
 
         return $fallos ? self::FAILURE : self::SUCCESS;
     }

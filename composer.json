@@ -13,10 +13,12 @@
         "barryvdh/laravel-dompdf": "^3.1",
         "laravel/framework": "^12.0",
         "laravel/tinker": "^2.10.1",
+        "league/flysystem-aws-s3-v3": "3.*",
         "livewire/flux": "^2.0",
         "livewire/livewire": "~3.7",
         "livewire/volt": "^1.6.7",
         "maatwebsite/excel": "^4.0",
+        "resend/resend-php": "^1.20",
         "spatie/laravel-backup": "^10.4",
         "spatie/laravel-permission": "^8.5"
     },

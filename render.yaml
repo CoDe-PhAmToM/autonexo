@@ -1,0 +1,82 @@
+services:
+  - type: web
+    name: autonexo
+    runtime: docker
+    plan: free
+    region: virginia
+    branch: despliegue/render-supabase
+    autoDeployTrigger: "off"
+    healthCheckPath: /up
+    envVars:
+      - key: APP_NAME
+        value: "AutoNexo"
+      - key: APP_ENV
+        value: "production"
+      - key: APP_DEBUG
+        value: "false"
+      - key: APP_LOCALE
+        value: "es"
+      - key: APP_TIMEZONE
+        value: "America/La_Paz"
+      - key: REGISTRO_PUBLICO
+        value: "false"
+      - key: SESSION_DRIVER
+        value: "database"
+      - key: SESSION_SECURE_COOKIE
+        value: "true"
+      - key: SESSION_ENCRYPT
+        value: "true"
+      - key: CACHE_STORE
+        value: "database"
+      - key: QUEUE_CONNECTION
+        value: "sync"
+      - key: LOG_CHANNEL
+        value: "stderr"
+      - key: LOG_LEVEL
+        value: "error"
+      - key: DB_CONNECTION
+        value: "pgsql"
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        value: "5432"
+      - key: DB_DATABASE
+        value: "postgres"
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_SEARCH_PATH
+        value: "autonexo"
+      - key: DB_SSLMODE
+        value: "require"
+      - key: FILESYSTEM_DISK
+        value: "local"
+      - key: AUTONEXO_DISCO
+        value: "s3"
+      - key: AWS_ENDPOINT
+        sync: false
+      - key: AWS_DEFAULT_REGION
+        sync: false
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false
+      - key: AWS_USE_PATH_STYLE_ENDPOINT
+        value: "true"
+      - key: AWS_BUCKET
+        value: "autonexo-archivos"
+      - key: AWS_BACKUP_BUCKET
+        value: "autonexo-respaldos"
+      - key: BACKUP_DISK
+        value: "respaldos"
+      - key: BACKUP_MAX_MB
+        value: "150"
+      - key: BACKUP_ARCHIVE_PASSWORD
+        generateValue: true
+      - key: AUTONEXO_APP_SECRET
+        generateValue: true
+      - key: AUTONEXO_ACTIVACION
+        generateValue: true
+      - key: AUTONEXO_TAREA
+        generateValue: true

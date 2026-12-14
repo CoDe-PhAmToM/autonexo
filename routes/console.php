@@ -128,6 +128,11 @@ Artisan::command('autonexo:demo {--force : No pide confirmación}', function () 
  *   php artisan autonexo:probar-restauracion
  */
 Artisan::command('autonexo:probar-restauracion {--generar : Genera un respaldo nuevo antes de probar} {--conservar : No borra la base restaurada}', function (Respaldos $respaldos) {
+    if (config('backup.backup.destination.disks.0') !== 'local') {
+        $this->error('Descarga el ZIP y comprueba la restauración en una base local aislada.');
+
+        return 1;
+    }
     if ($this->option('generar')) {
         $this->info('Generando respaldo…');
         $r = $respaldos->generar();

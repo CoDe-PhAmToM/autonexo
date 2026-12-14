@@ -29,6 +29,8 @@ return [
     'env' => env('APP_ENV', 'production'),
 
     'registro_publico' => env('REGISTRO_PUBLICO', in_array(env('APP_ENV'), ['local', 'testing'], true)),
+    'activacion' => env('AUTONEXO_ACTIVACION'),
+    'tarea_respaldo' => env('AUTONEXO_TAREA'),
 
     /*
     |--------------------------------------------------------------------------

@@ -1,14 +1,24 @@
 <?php
 
+use App\Http\Controllers\Auth\ActivacionController;
 use App\Importacion\PlantillaCarga;
+use App\Importacion\RegistrosDelNegocio;
 use App\Models\Cobro;
+use App\Models\Repuesto;
 use App\Models\Vehiculo;
 use App\Models\VehiculoFoto;
+use App\Models\Venta;
+use App\Servicios\Comprobantes;
 use App\Support\Imagenes;
-use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Volt\Volt;
+use Maatwebsite\Excel\Facades\Excel;
+
+Route::middleware('guest')->group(function () {
+    Route::get('/activar', [ActivacionController::class, 'mostrar']);
+    Route::post('/activar', [ActivacionController::class, 'crear'])->middleware('throttle:5,1');
+});
 
 Route::get('/', function () {
     return auth()->check() ? redirect()->route('dashboard') : redirect()->route('login');
@@ -61,9 +71,9 @@ Route::middleware(['auth'])->group(function () {
         Volt::route('ventas/{venta}/cobrar', 'ventas.cobrar')->name('ventas.cobrar');
     });
     Route::get('cobros/{cobro}/comprobante', function (Cobro $cobro) {
-        abort_unless($cobro->comprobante_path && Storage::disk('local')->exists($cobro->comprobante_path), 404);
+        abort_unless($cobro->comprobante_path && Storage::disk(config('filesystems.privados'))->exists($cobro->comprobante_path), 404);
 
-        return Storage::disk('local')->response($cobro->comprobante_path);
+        return Storage::disk(config('filesystems.privados'))->response($cobro->comprobante_path);
     })->middleware('can:ver-ventas')->name('cobros.comprobante');
 
     // PBI-10: transferencias
@@ -85,8 +95,8 @@ Route::middleware(['auth'])->group(function () {
 
     // PBI-12: comprobante y estado de cuenta (requieren el consentimiento del comprador)
     Route::middleware('can:ver-ventas')->group(function () {
-        Route::get('cobros/{cobro}/pdf', fn (Cobro $cobro) => app(\App\Servicios\Comprobantes::class)->pdfDelCobro($cobro))->name('cobros.pdf');
-        Route::get('ventas/{venta}/estado-de-cuenta', fn (\App\Models\Venta $venta) => app(\App\Servicios\Comprobantes::class)->pdfEstadoDeCuenta($venta))->name('ventas.estado-cuenta');
+        Route::get('cobros/{cobro}/pdf', fn (Cobro $cobro) => app(Comprobantes::class)->pdfDelCobro($cobro))->name('cobros.pdf');
+        Route::get('ventas/{venta}/estado-de-cuenta', fn (Venta $venta) => app(Comprobantes::class)->pdfEstadoDeCuenta($venta))->name('ventas.estado-cuenta');
     });
 
     // PBI-23: medición de uso
@@ -102,7 +112,7 @@ Route::middleware(['auth'])->group(function () {
     Route::middleware('can:respaldos.gestionar')->group(function () {
         Volt::route('respaldos', 'respaldos.index')->name('respaldos.index');
         Route::get('respaldos/exportar', fn () => Excel::download(
-            new \App\Importacion\RegistrosDelNegocio,
+            new RegistrosDelNegocio,
             'autonexo_registros_'.now()->format('Y-m-d').'.xlsx',
         ))->name('respaldos.exportar');
     });
@@ -111,7 +121,7 @@ Route::middleware(['auth'])->group(function () {
     Route::middleware('can:repuestos.gestionar')->group(function () {
         Volt::route('repuestos', 'repuestos.index')->name('repuestos.index');
         Volt::route('repuestos/{repuesto}', 'repuestos.ver')->name('repuestos.ver');
-        Route::get('repuestos/{repuesto}/foto', fn (\App\Models\Repuesto $repuesto) => Imagenes::responder($repuesto->foto_path))
+        Route::get('repuestos/{repuesto}/foto', fn (Repuesto $repuesto) => Imagenes::responder($repuesto->foto_path))
             ->name('repuestos.foto');
     });
 });
@@ -121,7 +131,7 @@ Route::middleware(['auth'])->group(function () {
 Route::get('comprobante/{cobro}', function (int $cobro) {
     $cobro = Cobro::withoutGlobalScopes()->findOrFail($cobro);
 
-    return app(\App\Servicios\Comprobantes::class)->pdfDelCobro($cobro);
+    return app(Comprobantes::class)->pdfDelCobro($cobro);
 })->middleware(['signed', 'throttle:30,1'])->name('comprobantes.publico');
 
 require __DIR__.'/auth.php';

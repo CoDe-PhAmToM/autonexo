@@ -60,6 +60,10 @@ final class Respaldos
     /** Ruta absoluta del respaldo más reciente (zip), o null. */
     public function ultimoArchivo(): ?string
     {
+        if (config('backup.backup.destination.disks.0') !== 'local') {
+            throw new RuntimeException('La prueba de restauración solo admite archivos locales.');
+        }
+
         $disco = Storage::disk(config('backup.backup.destination.disks')[0]);
         $archivos = collect($disco->allFiles(config('backup.backup.name')))
             ->filter(fn ($f) => str_ends_with($f, '.zip'))

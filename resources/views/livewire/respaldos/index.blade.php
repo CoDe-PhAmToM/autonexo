@@ -42,7 +42,11 @@ new #[Title('Respaldos')] class extends Component {
 <div class="flex max-w-4xl flex-col gap-6">
     <div>
         <flux:heading size="xl">Respaldos</flux:heading>
-        <flux:subheading>Copia de la base de datos y de las fotos y comprobantes, para no perder información.</flux:subheading>
+        @if (config('filesystems.privados') === 's3')
+            <flux:subheading>El ZIP contiene la base de datos. Las fotos y los comprobantes se guardan en Supabase y requieren una copia aparte.</flux:subheading>
+        @else
+            <flux:subheading>Copia de la base de datos y de las fotos y comprobantes, para no perder información.</flux:subheading>
+        @endif
     </div>
 
     @if (session('exito'))
@@ -61,8 +65,8 @@ new #[Title('Respaldos')] class extends Component {
 
     <div class="grid gap-4 sm:grid-cols-2">
         <flux:card class="flex flex-col gap-3">
-            <flux:heading size="lg">Respaldo completo</flux:heading>
-            <flux:text class="text-sm">El programador genera una copia a las 23:30. También puedes crearla aquí.</flux:text>
+            <flux:heading size="lg">Generar una copia</flux:heading>
+            <flux:text class="text-sm">Puedes crearla aquí. Para las copias diarias de las 23:30, el administrador debe activar el programador.</flux:text>
             @if (filled(config('backup.backup.password')))
                 <flux:text class="text-sm">Los nuevos archivos ZIP se cifran con AES-256. Guarda la clave por separado para poder restaurarlos.</flux:text>
             @else
@@ -115,8 +119,12 @@ new #[Title('Respaldos')] class extends Component {
     <flux:card>
         <flux:heading size="lg" class="mb-2">Cómo se restaura</flux:heading>
         <flux:text class="text-sm">
-            El procedimiento está en <code>RESPALDO.md</code>. Para comprobar que el último respaldo sirve, ejecuta
+            @if (config('backup.backup.destination.disks.0') === 'respaldos')
+                Descarga el ZIP privado de Supabase, descífralo y restaura el SQL en una base local nueva. Consulta la guía de despliegue.
+            @else
+            Para comprobar que el último respaldo sirve, ejecuta
             <code>php artisan autonexo:probar-restauracion</code>: lo restaura en una base limpia y compara los conteos y saldos con la base actual.
+            @endif
         </flux:text>
     </flux:card>
 </div>

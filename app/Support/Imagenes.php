@@ -22,7 +22,7 @@ final class Imagenes
 
         $origen = @imagecreatefromstring((string) file_get_contents($archivo->getRealPath()));
         if ($origen === false) {
-            return $archivo->store($carpeta, 'local');
+            return $archivo->store($carpeta, config('filesystems.privados'));
         }
 
         $ancho = imagesx($origen);
@@ -43,7 +43,7 @@ final class Imagenes
         imagedestroy($destino);
 
         $ruta = trim($carpeta, '/').'/'.Str::uuid().'.jpg';
-        Storage::disk('local')->put($ruta, $binario);
+        Storage::disk(config('filesystems.privados'))->put($ruta, $binario);
 
         return $ruta;
     }
@@ -63,8 +63,8 @@ final class Imagenes
     /** Respuesta con la imagen y caché de una hora en el navegador. */
     public static function responder(?string $ruta)
     {
-        abort_unless($ruta && Storage::disk('local')->exists($ruta), 404);
+        abort_unless($ruta && Storage::disk(config('filesystems.privados'))->exists($ruta), 404);
 
-        return Storage::disk('local')->response($ruta, null, ['Cache-Control' => 'private, max-age=3600']);
+        return Storage::disk(config('filesystems.privados'))->response($ruta, null, ['Cache-Control' => 'private, max-age=3600']);
     }
 }

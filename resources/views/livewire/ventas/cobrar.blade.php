@@ -101,7 +101,7 @@ new #[Title('Cobrar')] class extends Component {
 
         $datos = $this->datos();
         if ($this->comprobante) {
-            $datos['comprobante_path'] = $this->comprobante->store('comprobantes/'.auth()->user()->negocio_id, 'local');
+            $datos['comprobante_path'] = $this->comprobante->store('comprobantes/'.auth()->user()->negocio_id, config('filesystems.privados'));
         }
 
         $cobro = $cobros->registrar($this->venta, $datos);
