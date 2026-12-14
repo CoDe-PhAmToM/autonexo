@@ -7,6 +7,7 @@ use App\Support\Roles;
 use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Psr7\Response;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Spatie\Backup\Config\Config;
 
@@ -40,13 +41,17 @@ test('las imágenes definitivas se leen del disco privado configurado', function
 });
 
 test('el cliente S3 firma la subida a Supabase sin enviar ACL de Amazon', function () {
+    config(['services.supabase_storage' => ['email' => 'tecnico@example.test', 'password' => 'secreto-ficticio']]);
+    Http::fake(['https://abcdefghijklmnopqrst.supabase.co/auth/v1/token*' => Http::response([
+        'access_token' => 'jwt-ficticio', 'expires_in' => 3600,
+    ])]);
     $peticiones = [];
-    $disco = Storage::build(array_replace(config('filesystems.disks.s3'), [
+    $opciones = array_replace(config('filesystems.disks.s3'), [
         'driver' => 'supabase',
-        'key' => 'prueba',
+        'key' => 'abcdefghijklmnopqrst',
         'secret' => 'prueba',
         'region' => 'us-east-1',
-        'endpoint' => 'https://prueba.storage.supabase.co/storage/v1/s3',
+        'endpoint' => 'https://abcdefghijklmnopqrst.storage.supabase.co/storage/v1/s3',
         'bucket' => 'autonexo-archivos',
         'use_path_style_endpoint' => true,
         'http_handler' => function ($request) use (&$peticiones) {
@@ -54,13 +59,20 @@ test('el cliente S3 firma la subida a Supabase sin enviar ACL de Amazon', functi
 
             return Create::promiseFor(new Response(200, ['ETag' => '"prueba"']));
         },
-    ]));
+    ]);
+    $disco = Storage::build($opciones);
+    Storage::build(array_replace($opciones, ['bucket' => 'autonexo-respaldos']));
+    Http::assertSentCount(1);
     $disco->put('vehiculos/1/ejemplo.jpg', 'ejemplo');
     expect($peticiones)->toHaveCount(1)
         ->and($peticiones[0]->getMethod())->toBe('PUT')
         ->and($peticiones[0]->getUri()->getPath())->toBe('/storage/v1/s3/autonexo-archivos/vehiculos/1/ejemplo.jpg')
         ->and($peticiones[0]->hasHeader('authorization'))->toBeTrue()
+        ->and($peticiones[0]->getHeaderLine('x-amz-security-token'))->toBe('jwt-ficticio')
         ->and($peticiones[0]->hasHeader('x-amz-acl'))->toBeFalse();
+    expect(fn () => Storage::build(array_replace($opciones, ['key' => 'otro'])))
+        ->toThrow(RuntimeException::class, 'Revisa la configuración');
+    Http::assertSentCount(1);
 });
 
 test('el programador sin clave no genera copias y la restauración remota se bloquea', function () {

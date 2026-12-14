@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Servicios\SesionStorage;
 use Aws\CommandInterface;
 use Aws\Middleware;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -38,6 +39,9 @@ class AppServiceProvider extends ServiceProvider
 
         // En Supabase el bucket define la privacidad. Su API S3 no admite ACL por objeto.
         Storage::extend('supabase', function ($app, array $config) {
+            if (filled(config('services.supabase_storage.email'))) {
+                $config['token'] = $app->make(SesionStorage::class)->token($config);
+            }
             $disco = $app['filesystem']->createS3Driver($config);
             $disco->getClient()->getHandlerList()->appendInit(Middleware::mapCommand(
                 static function (CommandInterface $comando): CommandInterface {

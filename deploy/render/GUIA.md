@@ -1,5 +1,9 @@
 # Publicar AutoNexo con Supabase y Render
 
+**Si ya tienes un servicio creado**, entra a Render y abre su dirección pública. Continúa directamente en el apartado 3. Evita crear otro proyecto o reemplazar las claves. La instalación administrada usa el servidor de Render con una cuenta técnica de Supabase Storage y dos buckets privados. Las políticas de acceso solo permiten a esa cuenta leer y escribir los objetos. La cuenta técnica es independiente del dueño del negocio.
+
+Cuando se usa esta modalidad, `AWS_ACCESS_KEY_ID` contiene la referencia del proyecto, `AWS_SECRET_ACCESS_KEY` contiene la clave `anon` compatible con S3 y las variables `SUPABASE_STORAGE_EMAIL` y `SUPABASE_STORAGE_PASSWORD` permiten renovar la sesión. Mantén estas variables en Render. Los pasos 1 y 2 describen otra instalación desde cero mediante claves S3 de servidor, en cuyo caso se omiten las dos variables de sesión.
+
 Usa esta guía para una demostración en Internet con datos ficticios. Al finalizar, cualquier persona con el enlace podrá ver el inicio de sesión desde otra red. El dueño controla el acceso. La instalación empieza vacía y funciona con la PC apagada.
 
 ## 1. Preparar Supabase

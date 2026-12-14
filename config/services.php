@@ -2,6 +2,11 @@
 
 return [
 
+    'supabase_storage' => [
+        'email' => env('SUPABASE_STORAGE_EMAIL'),
+        'password' => env('SUPABASE_STORAGE_PASSWORD'),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Third Party Services
