@@ -1,12 +1,39 @@
 <?php
 
 use App\Models\Negocio;
+use App\Servicios\Piloto;
 use App\Servicios\Respaldos;
 use App\Servicios\Suscripciones;
 use App\Servicios\TipoCambioBcb;
 use App\Support\PlanComercial;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
+
+Artisan::command('autonexo:cohorte {ids* : IDs de negocios del piloto, separados por espacios}', function (Piloto $piloto) {
+    $ids = collect($this->argument('ids'));
+    if ($ids->contains(fn ($id) => ! preg_match('/^[1-9]\d{0,17}$/', $id)) || $ids->duplicates()->isNotEmpty()) {
+        $this->error('Usa IDs positivos sin repetir.');
+
+        return 1;
+    }
+    $negocios = Negocio::whereKey($ids->all())->get();
+    if ($negocios->count() !== $ids->count()) {
+        $this->error('Hay IDs desconocidos. Revisa la cohorte.');
+
+        return 1;
+    }
+    $datos = $piloto->cohorte($negocios);
+    $filas = [];
+    foreach ($datos['indicadores'] as [$nombre, $n, $total, $signo, $meta]) {
+        $tasa = $total ? 100 * $n / $total : null;
+        $cumple = $signo === '≥' ? $tasa >= $meta : $tasa <= $meta;
+        $filas[] = [$nombre, "$n/$total", $total ? number_format($tasa, 2, ',', '.').' %' : 'Sin dato',
+            "$signo $meta %", $total ? ($cumple ? 'Cumple' : 'Pendiente') : 'Sin evaluar'];
+    }
+    $this->table(['Indicador', 'Casos', 'Resultado', 'Meta', 'Estado'], $filas);
+    $this->info('Negocios que aún no completaron 30 días: '.$datos['abiertos']);
+    $this->line('Solo periodos completos. Excluye las demos al seleccionar la cohorte. Los planes indican vigencia, no pagos bancarios.');
+})->purpose('Evaluar el piloto sin mostrar identidades ni modificar datos');
 
 Artisan::command('autonexo:plan {negocio? : ID del negocio} {plan? : basico o estandar}', function (Suscripciones $servicio) {
     $id = $this->argument('negocio');

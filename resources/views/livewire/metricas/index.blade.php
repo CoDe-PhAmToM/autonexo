@@ -15,7 +15,10 @@ new #[Title('Medición de uso')] class extends Component {
 
     public function with(Metricas $metricas): array
     {
-        return ['semanas' => $metricas->semanas(4)];
+        return [
+            'semanas' => $metricas->semanas(4),
+            'piloto' => app(\App\Servicios\Piloto::class)->progreso(auth()->user()->negocio),
+        ];
     }
 }; ?>
 
@@ -32,6 +35,26 @@ new #[Title('Medición de uso')] class extends Component {
         <flux:heading size="xl">Medición de uso</flux:heading>
         <flux:subheading>Indicadores del piloto (Entregable, cap. 6). Solo conteos y tiempos: no se guardan datos personales.</flux:subheading>
     </div>
+
+    <flux:card class="space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <flux:heading size="lg">Activación de mi negocio</flux:heading>
+            <flux:badge :color="$piloto['activo'] ? 'green' : ($piloto['cerrado'] ? 'zinc' : 'amber')">
+                {{ $piloto['activo'] ? 'Activado' : ($piloto['cerrado'] ? 'Plazo finalizado' : 'En progreso') }}
+                · {{ array_sum($piloto['pasos']) }} de 3
+            </flux:badge>
+        </div>
+        <flux:text>Primeros 30 días del negocio, del {{ $piloto['inicio']->format('d/m/Y') }} al {{ $piloto['fin']->format('d/m/Y') }} inclusive.</flux:text>
+        <ul class="grid gap-3 text-sm md:grid-cols-3">
+            @foreach ($piloto['pasos'] as $paso => $hecho)
+                <li class="rounded-xl border border-zinc-200 p-3 dark:border-zinc-700">
+                    <div class="mb-1 font-medium">{{ $paso }}</div>
+                    <flux:badge size="sm" :color="$hecho ? 'green' : 'zinc'">{{ $hecho ? 'Completado' : 'Sin registrar' }}</flux:badge>
+                </li>
+            @endforeach
+        </ul>
+        <flux:text class="text-sm">El cobro debe corresponder a una venta a crédito del periodo. Se excluyen los pagos importados, pendientes o anulados. La meta del 70 % se evalúa sobre el conjunto de negocios del piloto.</flux:text>
+    </flux:card>
 
     <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <flux:card>

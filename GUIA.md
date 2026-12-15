@@ -247,8 +247,8 @@ En **Transferencias**, abre el trámite, indica la fecha y el responsable del re
 | Plan | Tarifa | Usuarios | Vehículos en stock | Mora por antigüedad |
 |---|---|---|---|---|
 | Prueba piloto | Bs 0 por 30 días, una sola vez | Sin tope durante la prueba | Sin tope durante la prueba | Sí |
-| Básico | Bs 250 al mes | 3 | 30 | No |
-| Estándar | Bs 450 al mes | 8 | 80 | Sí |
+| Básico | Bs 150 al mes | 3 | 30 | No |
+| Estándar | Bs 250 al mes | 8 | 80 | Sí |
 
 3. Para cambiar de plan, comunica el número del negocio y el plan elegido a quien administra AutoNexo. Se cuentan todos los usuarios, incluido el dueño. Solo los vehículos en exhibición y reservados ocupan cupo. La demo tiene cuatro usuarios, por lo que el Estándar cubre al equipo completo.
 4. El administrador abre PowerShell en `D:\AutoNexo\autonexo` y ejecuta `php artisan autonexo:plan` para consultar los negocios. Este comando solo muestra información. Para aplicar un cambio, usa el ID que aparece en la lista. Por ejemplo, `php artisan autonexo:plan 1 estandar` o `php artisan autonexo:plan 1 basico`. Verifica el nombre, la tarifa y la operación antes de confirmar. Pulsa Enter para cancelar si hay algún error.
@@ -257,6 +257,18 @@ En **Transferencias**, abre el trámite, indica la fecha y el responsable del re
 **Al llegar al límite**, se bloquean nuevas altas de ese tipo, incluso al cargar vehículos por Excel o CSV. Al bajar de plan se conservan los registros que superan el cupo y los usuarios mantienen su acceso.
 
 **Al vencer**, se suspenden las altas de usuarios y vehículos y el informe por antigüedad. Siguen disponibles los registros, las correcciones, ventas del stock existente, cobros, cartera general y respaldos, según los permisos de cada rol.
+
+### Evaluar el piloto
+
+En **Medición de uso**, el dueño ve los tres pasos del negocio. Se consideran los primeros 30 días calendario desde el alta original, aunque cambie el plan. El criterio operativo para el apartado 11.2 del informe v13 incluye registrar una venta a crédito, confirmar al menos un cobro de esa venta y consultar la cartera. Cuenta la fecha de registro en el sistema. Los pagos importados, anulados o pendientes quedan fuera. Las estadísticas semanales siguen contando eventos del formulario, incluso si después se anula un pago.
+
+Para el seguimiento conjunto, el administrador ejecuta `php artisan autonexo:cohorte 2 3 4` en la instalación que contiene los datos, sustituyendo los IDs de ejemplo por los de los negocios reales del piloto. Se selecciona una cohorte explícita para evitar mezclar ensayos y datos de campo. El informe de consola no altera registros ni muestra identidades.
+
+- **Activación ≥ 70 %**. Proporción de negocios que completaron los tres pasos entre quienes ya terminaron sus 30 días. Los plazos abiertos se informan aparte.
+- **Registro diario ≥ 80 %**. De los cobros válidos registrados en los primeros 28 días de cada negocio, proporción registrada el mismo día del pago. Solo se incluyen negocios que terminaron las cuatro semanas. Cada cobro pesa igual.
+- **Abandono ≤ 4 %**. Entre los negocios con un plan comercial vigente al cierre del mes anterior al evaluado, proporción sin vigencia al final del mes evaluado. Se utiliza el último mes calendario completo y la bitácora de asignaciones y renovaciones. Es una aproximación basada en vigencia, no acredita pagos.
+
+Sin denominador se muestra «Sin dato». La demostración y los ensayos automáticos no validan la adopción real. Para HP-01 se debe observar al dueño por separado, porque las consultas de cartera del sistema también incluyen a cajeros.
 
 ### Cargar vehículos y ventas
 

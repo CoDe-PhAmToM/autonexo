@@ -25,7 +25,8 @@ test('el dueño consulta solo su negocio y ve el aviso siete días antes del fin
     $otro = Negocio::factory()->create(['nombre' => 'Otro lote externo']);
     $this->actingAs($this->dueno)->get(route('plan'))->assertOk()
         ->assertSee('Prueba piloto')->assertSee('14/12/2026')->assertSee('12/01/2027')
-        ->assertSee('Bs 250')->assertSee('Bs 450')->assertDontSee($otro->nombre);
+        ->assertSeeInOrder(['Básico', 'Bs 150', 'Estándar', 'Bs 250'])
+        ->assertDontSee('Bs 450')->assertDontSee($otro->nombre);
     $this->travel(21)->days();
     $this->get(route('dashboard'))->assertDontSee('Tu plan vence');
     $this->travel(1)->day();
@@ -46,7 +47,7 @@ test('la consola requiere confirmación y registra las asignaciones y renovacion
     foreach (['piloto', 'pro'] as $invalido) {
         $this->artisan("autonexo:plan $id $invalido")->assertFailed();
     }
-    $pregunta = "¿Activar desde hoy por un mes el plan Básico de Bs 250 para {$this->negocio->nombre}?";
+    $pregunta = "¿Activar desde hoy por un mes el plan Básico de Bs 150 para {$this->negocio->nombre}?";
     $this->artisan("autonexo:plan $id basico")->expectsConfirmation($pregunta, 'no')->assertSuccessful();
     expect($this->negocio->refresh()->plan)->toBe(PlanComercial::Piloto);
     $this->artisan("autonexo:plan $id basico")->expectsConfirmation($pregunta, 'yes')->assertSuccessful();

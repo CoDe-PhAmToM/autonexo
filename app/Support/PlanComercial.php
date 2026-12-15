@@ -23,8 +23,8 @@ enum PlanComercial: string
     {
         return match ($this) {
             self::Piloto => 0,
-            self::Basico => 250,
-            self::Estandar => 450,
+            self::Basico => 150,
+            self::Estandar => 250,
         };
     }
 
